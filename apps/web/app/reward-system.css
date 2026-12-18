@@ -54,7 +54,7 @@
 .reward-toast-scan { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .reward-toast-scan::before { content:""; position:absolute; inset:0; opacity:.14; background:repeating-linear-gradient(115deg,transparent 0 18px,rgba(var(--rarity-rgb),.22) 19px,transparent 20px 38px); transform:translateX(35%); animation:reward-scan 4s linear infinite; }
 .reward-ceremony.is-leaving .reward-toast-card { animation:reward-toast-leave .25s ease-in both; }
-.reward-toast-sigil { position:relative; display:grid; width:88px; height:104px; place-items:center; }.reward-rive-canvas { position:absolute; width:92px; height:92px; border-radius:50%; opacity:.42; filter:grayscale(1) sepia(1) saturate(1.4) brightness(.65); -webkit-mask-image:radial-gradient(circle,#000 0 45%,transparent 72%); mask-image:radial-gradient(circle,#000 0 45%,transparent 72%); }.reward-toast-sigil .reward-emblem { position:relative; z-index:1; }
+.reward-toast-sigil { position:relative; display:grid; width:88px; height:104px; place-items:center; }.reward-sigil-aura { position:absolute; width:92px; height:92px; border-radius:50%; opacity:.52; background:radial-gradient(circle,rgba(var(--rarity-rgb),.36) 0 28%,transparent 68%),repeating-conic-gradient(from 0deg,rgba(var(--rarity-rgb),.24) 0 12deg,transparent 12deg 30deg); -webkit-mask-image:radial-gradient(circle,#000 0 46%,transparent 72%); mask-image:radial-gradient(circle,#000 0 46%,transparent 72%); animation:reward-world-orbit 12s linear infinite; }.reward-toast-sigil .reward-emblem { position:relative; z-index:1; }
 .reward-toast-copy { position:relative; z-index:1; align-self:center; min-width:0; }.reward-toast-copy .eyebrow { margin:0 0 5px; color:var(--rarity); }.reward-toast-copy strong { display:block; color:#fff1cf; font-family:var(--font-display); font-size:27px; line-height:.92; }.reward-toast-copy>span { display:block; margin-top:8px; color:#b8b9af; font-size:10px; line-height:1.45; }.reward-toast-copy small { display:block; margin-top:8px; color:var(--rarity); font-family:var(--font-mono); font-size:9px; text-transform:uppercase; }
 .reward-toast-loot { position:relative; z-index:1; grid-column:1/-1; display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; padding-top:10px; border-top:1px solid rgba(var(--rarity-rgb),.18); }.reward-toast-loot span { display:inline-flex; gap:5px; align-items:center; border:1px solid rgba(var(--rarity-rgb),.2); padding:4px 6px; color:#cbc9bb; font-family:var(--font-mono); font-size:9px; text-transform:uppercase; }
 .reward-ceremony.rarity-legendary .reward-toast-card,.reward-ceremony.rarity-questionable-life-choice .reward-toast-card { min-height:184px; border-width:1px 1px 1px 4px; background:radial-gradient(circle at 14% 40%,rgba(var(--rarity-rgb),.22),transparent 31%),linear-gradient(125deg,rgba(55,37,20,.98),rgba(24,18,22,.98) 62%,rgba(12,18,15,.98)); }
@@ -96,7 +96,7 @@
   .reward-toast-card { right:12px; bottom:12px; left:12px; grid-template-columns:72px 1fr; width:auto; min-height:145px; padding:13px; }.reward-toast-sigil { width:68px; height:88px; transform:scale(.82); }.reward-toast-copy strong { font-size:23px; }.reward-toast-copy>span { font-size:9px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .reward-emblem,.earned .reward-emblem,.reward-toast-sigil .reward-emblem,.reward-emblem::after,.earned .reward-emblem::after,.reward-toast-sigil .reward-emblem::after,.reward-toast-card,.reward-toast-card::after,.reward-toast-scan::before,.reward-toast-scan::after,.reward-ceremony::before,.reward-ceremony::after,.reward-toast-sigil::before,.reward-toast-sigil::after { animation:none; }
+  .reward-emblem,.earned .reward-emblem,.reward-toast-sigil .reward-emblem,.reward-sigil-aura,.reward-emblem::after,.earned .reward-emblem::after,.reward-toast-sigil .reward-emblem::after,.reward-toast-card,.reward-toast-card::after,.reward-toast-scan::before,.reward-toast-scan::after,.reward-ceremony::before,.reward-ceremony::after,.reward-toast-sigil::before,.reward-toast-sigil::after { animation:none; }
   .achievement-dossier:hover,.achievement-dossier:focus-within { transform:none; }
 }
 
@@ -104,7 +104,7 @@
 .reward-emblem>span.has-collectible-art { overflow:hidden; border-color:rgba(var(--rarity-rgb),.76); background-color:#0b0d0b; background-repeat:no-repeat; box-shadow:inset 0 0 12px #0008,0 0 13px rgba(var(--rarity-rgb),.2); }
 .reward-emblem>span.has-collectible-art svg { opacity:0; }
 
-.trophy-cabinet-stage { z-index:20; min-height:650px; isolation:isolate; background-color:#0d100d; background-image:linear-gradient(90deg,transparent 0 69%,rgba(5,8,6,.72) 76%,rgba(5,8,6,.94) 100%),linear-gradient(180deg,rgba(3,5,4,.06),rgba(3,5,4,.27)),url("/images/collectibles/cabinet-interior.png"); background-position:center; background-size:cover; }
+.trophy-cabinet-stage { z-index:20; min-height:650px; isolation:isolate; background-color:#0d100d; background-image:linear-gradient(90deg,transparent 0 69%,rgba(5,8,6,.72) 76%,rgba(5,8,6,.94) 100%),linear-gradient(180deg,rgba(3,5,4,.06),rgba(3,5,4,.27)),url("/images/collectibles/cabinet-interior.webp"); background-position:center; background-size:cover; }
 .trophy-cabinet-stage::before { content:"THE HABITAT · VERIFIED COLLECTION · CLICK ANY PIECE TO INSPECT"; text-shadow:0 2px 8px #000; }
 .trophy-cabinet-canvas { z-index:1; }
 .cabinet-fallback { inset:72px 31% 38px 35px; grid-template-columns:repeat(7,1fr); grid-auto-rows:1fr; }
@@ -157,7 +157,7 @@
 @keyframes collectible-inspector-enter { from { opacity:0; transform:translateY(32px) scale(.72); } }
 
 @media (max-width:900px) {
-  .trophy-cabinet-stage { min-height:600px; background-image:linear-gradient(180deg,transparent 0 63%,rgba(5,8,6,.86) 70%,rgba(5,8,6,.96) 100%),url("/images/collectibles/cabinet-interior.png"); }
+  .trophy-cabinet-stage { min-height:600px; background-image:linear-gradient(180deg,transparent 0 63%,rgba(5,8,6,.86) 70%,rgba(5,8,6,.96) 100%),url("/images/collectibles/cabinet-interior.webp"); }
   .cabinet-fallback { right:20px; bottom:200px; }
   .collectible-inspector-shell { grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr); }
   .collectible-inspector-copy { padding-right:25px; padding-left:25px; }

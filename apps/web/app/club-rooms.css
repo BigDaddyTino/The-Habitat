@@ -66,7 +66,7 @@
 .club-room-page { padding-top:31px; }
 .club-room-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:20px; color:#aead9f; font-family:var(--font-mono); font-size:9px; letter-spacing:.5px; text-transform:uppercase; }
 .club-room-back:hover { color:var(--paper); }
-.club-room-hero { position:relative; display:grid; min-height:520px; overflow:hidden; border:1px solid #575448; border-top:2px solid var(--brass); background:linear-gradient(90deg,rgba(8,11,10,.98) 0%,rgba(10,13,12,.88) 38%,rgba(10,12,12,.2) 72%),linear-gradient(0deg,rgba(7,9,8,.35),transparent 45%),url('/images/club-marvel-rivals-war-room.png') 58% 53%/cover; box-shadow:0 24px 55px rgba(0,0,0,.32); }
+.club-room-hero { position:relative; display:grid; min-height:520px; overflow:hidden; border:1px solid #575448; border-top:2px solid var(--brass); background:linear-gradient(90deg,rgba(8,11,10,.98) 0%,rgba(10,13,12,.88) 38%,rgba(10,12,12,.2) 72%),linear-gradient(0deg,rgba(7,9,8,.35),transparent 45%),url('/images/club-marvel-rivals-war-room.webp') 58% 53%/cover; box-shadow:0 24px 55px rgba(0,0,0,.32); }
 .club-room-hero::after { content:""; position:absolute; inset:12px; pointer-events:none; border:1px solid rgba(214,195,151,.1); }
 .club-room-hero-copy { z-index:1; align-self:center; width:min(59%,720px); padding:52px 56px; }
 .club-room-hero-copy .eyebrow { display:flex; align-items:center; gap:7px; }
@@ -186,7 +186,7 @@
   .club-room-crest { width:138px; height:160px; margin:0 auto 28px; }
   .club-room-crest span { font-size:46px; }
   .club-room-crest i:nth-of-type(1) { top:28px; left:19px; }.club-room-crest i:nth-of-type(2) { top:28px; right:19px; }.club-room-crest i:nth-of-type(3) { top:72px; left:13px; }.club-room-crest i:nth-of-type(4) { top:72px; right:13px; }.club-room-crest i:nth-of-type(5) { bottom:34px; left:33px; }.club-room-crest i:nth-of-type(6) { bottom:34px; right:33px; }
-  .club-room-hero { min-height:560px; background:linear-gradient(0deg,rgba(8,11,9,.98) 0%,rgba(9,11,10,.91) 46%,rgba(8,10,9,.16) 83%),url('/images/club-marvel-rivals-war-room.png') 67% 42%/cover; }
+  .club-room-hero { min-height:560px; background:linear-gradient(0deg,rgba(8,11,9,.98) 0%,rgba(9,11,10,.91) 46%,rgba(8,10,9,.16) 83%),url('/images/club-marvel-rivals-war-room.webp') 67% 42%/cover; }
   .club-room-hero-copy { align-self:end; width:100%; padding:39px 27px 32px; }
   .club-room-hero-copy h1 { font-size:58px; }
   .club-room-hero-crest { width:170px; height:200px; margin:5px auto 34px; }

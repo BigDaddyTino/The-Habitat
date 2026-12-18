@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Activity, Gauge, History, Radar, Signal, Trophy, UsersRound } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
@@ -13,7 +14,14 @@ import { isPlayerGameSlug } from "@habitat/shared";
 const db = getPrismaClient();
 
 function when(value: Date) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(value);
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(value);
+}
+
+async function WorldDispatches({ slug }: { slug: string }) {
+  const dispatches = await getGameDispatches(slug);
+  return dispatches.length
+    ? <ol>{dispatches.map((dispatch) => <li key={dispatch.id}><a href={dispatch.url} rel="noreferrer" target="_blank"><span>{dispatch.kind} · {when(dispatch.publishedAt)}</span><strong>{dispatch.title}</strong>{dispatch.summary ? <small>{dispatch.summary}</small> : null}</a></li>)}</ol>
+    : <p>There are no recent game-announcement dispatches in the monitored feed.</p>;
 }
 
 function bytes(value: bigint | null | undefined) {
@@ -31,13 +39,12 @@ export default async function WorldDetailPage({ params }: { params: Promise<{ sl
   const session = await auth();
   const canRequestWake = Boolean(session?.user?.id && session.user.isActive && (session.user.role === "USER" || session.user.role === "ADMIN"));
   const wakeRequest = world.state === "SLEEPING" ? await getPendingWakeRequest(world.id, session?.user?.id) : null;
-  const [metrics, recentEvents, trackedRoster, livePresence, achievementCount, dispatches] = await Promise.all([
+  const [metrics, recentEvents, trackedRoster, livePresence, achievementCount] = await Promise.all([
     db.serverMetricSample.findMany({ where: { serverId: world.id }, orderBy: { observedAt: "desc" }, take: 48 }),
     db.serverEvent.findMany({ where: { serverId: world.id }, orderBy: [{ occurredAt: "desc" }, { id: "desc" }], take: 8, select: { id: true, occurredAt: true, eventType: true, actorText: true, valueText: true } }),
     db.playerIdentity.findMany({ where: { serverId: world.id }, orderBy: { updatedAt: "desc" }, take: 12, select: { id: true, displayName: true, userId: true, verifiedAt: true, user: { select: { username: true, displayName: true, name: true } }, _count: { select: { events: { where: { eventType: "PLAYER_JOINED" } }, legacyEvidence: true } } } }),
     db.serverPlayerPresence.findMany({ where: { serverId: world.id, present: true }, orderBy: { lastObservedAt: "desc" }, take: 32, select: { providerKey: true, displayName: true, lastObservedAt: true } }),
     db.serverEvent.count({ where: { serverId: world.id, eventType: "ACHIEVEMENT_EARNED" } }),
-    getGameDispatches(world.slug),
   ]);
 
   const latestMetric = metrics[0];
@@ -75,7 +82,7 @@ export default async function WorldDetailPage({ params }: { params: Promise<{ sl
 
     <section className="dispatch-strip">
       <div><p className="eyebrow">Latest dispatches</p><h2>{world.game} news</h2></div>
-      {dispatches.length ? <ol>{dispatches.map((dispatch) => <li key={dispatch.id}><a href={dispatch.url} rel="noreferrer" target="_blank"><span>{dispatch.kind} · {when(dispatch.publishedAt)}</span><strong>{dispatch.title}</strong>{dispatch.summary ? <small>{dispatch.summary}</small> : null}</a></li>)}</ol> : <p>There are no recent game-announcement dispatches in the monitored feed.</p>}
+      <Suspense fallback={<p>Loading recent dispatches…</p>}><WorldDispatches slug={world.slug} /></Suspense>
     </section>
 
     {world.state === "SLEEPING" ? <section id="wake-world" className="wake-panel">

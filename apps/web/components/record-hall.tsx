@@ -27,7 +27,7 @@ export async function RecordHall({ hall }: { hall: RecordHall }) {
   const oppositeHref = isShame ? "/hall-of-legends" : "/hall-of-shame";
   const oppositeLabel = isShame ? "Cross to the Hall of Legends" : "Cross to the Hall of Shame";
   const heldRecords = definitions.filter((record) => record.currentHolder).length;
-  const heroImage = isShame ? "/images/halls/hall-shame-cinematic.png" : "/images/halls/hall-legends-cinematic.png";
+  const heroImage = isShame ? "/images/halls/hall-shame-cinematic.webp" : "/images/halls/hall-legends-cinematic.webp";
   const heroAlt = isShame ? "The ember-lit gallery where verified gaming disasters are preserved" : "The gilded trophy chamber where verified Habitat records are honored";
 
   return <section className={`record-hall-page ${isShame ? "record-hall-shame" : "record-hall-legends"}`}>

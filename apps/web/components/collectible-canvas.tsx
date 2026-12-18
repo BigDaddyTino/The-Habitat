@@ -16,6 +16,9 @@ export function CollectibleCanvas({ item, interactive = false, className = "" }:
     let renderer: import("three").WebGLRenderer | null = null;
     let model: import("three").Group | null = null;
     let atlases: Awaited<ReturnType<typeof loadCollectibleAtlases>> | null = null;
+    let shadowGeometry: import("three").BufferGeometry | null = null;
+    let shadowMaterial: import("three").Material | null = null;
+    const targetItem: CollectibleIdentity = { code: item.code, name: item.name, kind: item.kind, rarity: item.rarity, achievementName: item.achievementName };
     const drag = { active: false, x: 0, y: 0, velocityX: 0, velocityY: 0 };
     const rotation = { x: -0.06, y: -0.28 };
     let distance = interactive ? 5.2 : 5.7;
@@ -23,7 +26,7 @@ export function CollectibleCanvas({ item, interactive = false, className = "" }:
 
     const initialize = async () => {
       const THREE = await import("three");
-      const loadedAtlases = await loadCollectibleAtlases(THREE, getCollectibleVisual(item).atlas);
+      const loadedAtlases = await loadCollectibleAtlases(THREE, getCollectibleVisual(targetItem).atlas);
       if (disposed) { Object.values(loadedAtlases).forEach((texture) => texture.dispose()); return; }
       atlases = loadedAtlases;
       const scene = new THREE.Scene();
@@ -50,14 +53,16 @@ export function CollectibleCanvas({ item, interactive = false, className = "" }:
       warm.position.set(1.4, -2.8, 2.8);
       scene.add(warm);
 
-      const collectible = createCollectibleModel(THREE, item, loadedAtlases);
+      const collectible = createCollectibleModel(THREE, targetItem, loadedAtlases);
       model = collectible;
       collectible.rotation.set(rotation.x, rotation.y, 0);
       collectible.scale.setScalar(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0.18);
       scene.add(collectible);
 
       if (interactive) {
-        const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.32, 48), new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.34 }));
+        shadowGeometry = new THREE.CircleGeometry(1.32, 48);
+        shadowMaterial = new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.34 });
+        const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
         shadow.rotation.x = -Math.PI / 2;
         shadow.position.y = -1.2;
         shadow.receiveShadow = true;
@@ -124,12 +129,13 @@ export function CollectibleCanvas({ item, interactive = false, className = "" }:
       root.addEventListener("keydown", keyDown);
 
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const targetScale = new THREE.Vector3(1, 1, 1);
       let previousFrame = performance.now();
       webgl.setAnimationLoop((time) => {
         if (disposed || !model) return;
         const delta = Math.min((time - previousFrame) / 1000, 0.05);
         previousFrame = time;
-        model.scale.lerp(new THREE.Vector3(1, 1, 1), reduced ? 1 : 1 - Math.exp(-delta * 7));
+        model.scale.lerp(targetScale, reduced ? 1 : 1 - Math.exp(-delta * 7));
         if (!drag.active) {
           drag.velocityX *= Math.exp(-delta * 3.2);
           drag.velocityY *= Math.exp(-delta * 3.2);
@@ -162,10 +168,12 @@ export function CollectibleCanvas({ item, interactive = false, className = "" }:
       detach?.();
       renderer?.setAnimationLoop(null);
       if (model) disposeCollectibleModel(model);
+      shadowGeometry?.dispose();
+      shadowMaterial?.dispose();
       if (atlases) Object.values(atlases).forEach((texture) => texture.dispose());
       renderer?.dispose();
     };
-  }, [interactive, item]);
+  }, [interactive, item.code, item.kind, item.rarity, item.name, item.achievementName]);
 
   return <div className={`collectible-canvas ${interactive ? "is-interactive" : ""} ${className}`} ref={rootRef} role={interactive ? "application" : "img"} aria-label={`${item.name}, interactive three-dimensional ${item.kind.toLowerCase()}`} tabIndex={interactive ? 0 : undefined}>
     <canvas ref={canvasRef} aria-hidden="true" />

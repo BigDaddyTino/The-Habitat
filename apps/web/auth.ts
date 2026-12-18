@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { getPrismaClient } from "@habitat/db/client";
 import NextAuth from "next-auth";
@@ -59,7 +60,7 @@ async function currentCodeReferral() {
   return inviter?.isActive && hasRequiredRole(inviter.role, "USER") ? grant : null;
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   adapter: PrismaAdapter(db),
   session: { strategy: "database" },
   pages: { signIn: "/sign-in", error: "/sign-in" },
@@ -182,3 +183,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+const cachedSession = cache(() => nextAuth.auth());
+
+export const auth = ((...args: unknown[]) =>
+  args.length === 0
+    ? cachedSession()
+    : (nextAuth.auth as (...a: unknown[]) => unknown)(...args)) as typeof nextAuth.auth;

@@ -88,6 +88,7 @@ const accents: Record<string, WorldView["accent"]> = {
 function formatLastFire(lastOnlineAt: Date | null) {
   if (!lastOnlineAt) return "No verified fire";
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -102,7 +103,7 @@ function adapterNote(adapterType: string) {
   return "Verified process telemetry is live; game query support is not configured.";
 }
 
-function toWorldView(server: Awaited<ReturnType<typeof getServerRecord>>): WorldView {
+function toWorldView(server: NonNullable<Awaited<ReturnType<typeof findServerBySlug>>>): WorldView {
   const runtime = server.runtimeState;
   return {
     id: server.id,
@@ -124,8 +125,8 @@ function toWorldView(server: Awaited<ReturnType<typeof getServerRecord>>): World
   };
 }
 
-async function getServerRecord(slug: string) {
-  return db.gameServer.findUniqueOrThrow({
+function findServerBySlug(slug: string) {
+  return db.gameServer.findUnique({
     where: { slug },
     include: { runtimeState: true },
   });
@@ -140,11 +141,8 @@ export async function getWorlds() {
 }
 
 export async function getWorldBySlug(slug: string) {
-  try {
-    return toWorldView(await getServerRecord(slug));
-  } catch {
-    return null;
-  }
+  const server = await findServerBySlug(slug);
+  return server ? toWorldView(server) : null;
 }
 
 export function isChronicleGameType(value: string | undefined): value is ChronicleGameType {
@@ -170,9 +168,9 @@ export async function getChronicleEvents({ limit = 50, gameType, eventType, play
     includeActivities && (!eventType || eventType === "RECORD_BROKEN") ? db.recordHistory.findMany({ where: { sourceActivity: { is: publicActivity } }, include: { definition: { select: { title: true } }, user: { select: { username: true } }, sourceActivity: { select: { id: true, gameKey: true } } }, orderBy: [{ occurredAt: "desc" }, { id: "desc" }], take }) : Promise.resolve([]),
     includeActivities && !eventType ? db.gameActivity.findMany({ where: { chroniclePromotedAt: { not: null }, ...publicActivity }, include: { user: { select: { displayName: true, name: true, username: true } } }, orderBy: [{ occurredAt: "desc" }, { id: "desc" }], take }) : Promise.resolve([]),
   ]);
-  const activityAwards: ChronicleEventView[] = awards.flatMap((award) => award.sourceActivity ? [{ id: `award-${award.id}`, occurredAt: award.awardedAt, world: gameLabel(award.sourceActivity.gameKey), worldSlug: "marvel-rivals", text: `${memberName(award.user)} earned ${award.achievement.name}.`, sourceHref: gameHref(award.sourceActivity.gameKey), permalinkHref: `/chronicle/activity/${award.sourceActivity.id}`, kind: "achievement", actor: memberName(award.user), actorHref: award.user.username ? `/members/${award.user.username}` : undefined }] : []);
-  const activityRecords: ChronicleEventView[] = histories.flatMap((history) => history.sourceActivity ? [{ id: `record-${history.id}`, occurredAt: history.occurredAt, world: gameLabel(history.sourceActivity.gameKey), worldSlug: "marvel-rivals", text: `${history.holderName} set a new record: ${history.definition.title}.`, sourceHref: gameHref(history.sourceActivity.gameKey), permalinkHref: `/chronicle/activity/${history.sourceActivity.id}`, kind: "record", actor: history.holderName, actorHref: history.user.username ? `/members/${history.user.username}` : undefined }] : []);
-  const promotedActivities: ChronicleEventView[] = promoted.map((activity) => ({ id: `activity-${activity.id}`, occurredAt: activity.occurredAt, world: gameLabel(activity.gameKey), worldSlug: "marvel-rivals", text: activity.chronicleHeadline ?? `${memberName(activity.user)} recorded a verified ${activity.activityType.toLowerCase().replaceAll("_", " ")}.`, sourceHref: gameHref(activity.gameKey), permalinkHref: `/chronicle/activity/${activity.id}`, kind: "activity", actor: memberName(activity.user), actorHref: activity.user.username ? `/members/${activity.user.username}` : undefined }));
+  const activityAwards: ChronicleEventView[] = awards.flatMap((award) => award.sourceActivity ? [{ id: `award-${award.id}`, occurredAt: award.awardedAt, world: gameLabel(award.sourceActivity.gameKey), worldSlug: gameSlug(award.sourceActivity.gameKey), text: `${memberName(award.user)} earned ${award.achievement.name}.`, sourceHref: gameHref(award.sourceActivity.gameKey), permalinkHref: `/chronicle/activity/${award.sourceActivity.id}`, kind: "achievement", actor: memberName(award.user), actorHref: award.user.username ? `/members/${award.user.username}` : undefined }] : []);
+  const activityRecords: ChronicleEventView[] = histories.flatMap((history) => history.sourceActivity ? [{ id: `record-${history.id}`, occurredAt: history.occurredAt, world: gameLabel(history.sourceActivity.gameKey), worldSlug: gameSlug(history.sourceActivity.gameKey), text: `${history.holderName} set a new record: ${history.definition.title}.`, sourceHref: gameHref(history.sourceActivity.gameKey), permalinkHref: `/chronicle/activity/${history.sourceActivity.id}`, kind: "record", actor: history.holderName, actorHref: history.user.username ? `/members/${history.user.username}` : undefined }] : []);
+  const promotedActivities: ChronicleEventView[] = promoted.map((activity) => ({ id: `activity-${activity.id}`, occurredAt: activity.occurredAt, world: gameLabel(activity.gameKey), worldSlug: gameSlug(activity.gameKey), text: activity.chronicleHeadline ?? `${memberName(activity.user)} recorded a verified ${activity.activityType.toLowerCase().replaceAll("_", " ")}.`, sourceHref: gameHref(activity.gameKey), permalinkHref: `/chronicle/activity/${activity.id}`, kind: "activity", actor: memberName(activity.user), actorHref: activity.user.username ? `/members/${activity.user.username}` : undefined }));
   return [...events.map(toChronicleEventView), ...activityAwards, ...activityRecords, ...promotedActivities].sort((left, right) => right.occurredAt.getTime() - left.occurredAt.getTime() || right.id.localeCompare(left.id)).slice(0, take);
 }
 
@@ -222,12 +220,30 @@ function memberName(user: { displayName: string | null; name: string | null; use
   return user.displayName ?? user.name ?? user.username ?? "A Habitat member";
 }
 
+const gameSlugMap: Record<string, string> = {
+  VALHEIM: "valheim",
+  PALWORLD: "palworld",
+  ENSHROUDED: "enshrouded",
+  SEVEN_DAYS_TO_DIE: "7-days-to-die",
+  DRAGONWILDS: "dragonwilds",
+  PROJECT_ZOMBOID: "project-zomboid",
+  MARVEL_RIVALS: "marvel-rivals",
+};
+
+function gameSlug(gameKey: string) {
+  return gameSlugMap[gameKey] ?? gameKey.toLowerCase().replaceAll("_", "-");
+}
+
 function gameLabel(gameKey: string) {
-  return gameKey === "MARVEL_RIVALS" ? "Marvel Rivals" : gameKey.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+  if (gameKey === "MARVEL_RIVALS") return "Marvel Rivals";
+  if (gameKey in chronicleGameLabels) return chronicleGameLabels[gameKey as ChronicleGameType];
+  return gameKey.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function gameHref(gameKey: string) {
-  return gameKey === "MARVEL_RIVALS" ? "/club-games/marvel-rivals" : "/worlds";
+  if (gameKey === "MARVEL_RIVALS") return "/club-games/marvel-rivals";
+  const slug = gameSlugMap[gameKey];
+  return slug ? `/worlds/${slug}` : "/worlds";
 }
 
 function chronicleText(eventType: string, world: string, actorText: string | null, valueText: string | null) {

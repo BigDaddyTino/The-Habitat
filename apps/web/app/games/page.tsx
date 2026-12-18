@@ -14,7 +14,7 @@ export default async function GamesPage() {
       <h1>Pick your poison.</h1>
       <p>Private worlds we run and the games we rally around—all under one roof.</p>
       <div className="games-hub-counts"><span><RadioTower aria-hidden="true" size={14} /> {worlds.length} hosted worlds</span><span><Swords aria-hidden="true" size={14} /> {clubGames.length} club room</span></div>
-      <div className="games-hub-shortcuts"><Link href="/polls"><Vote aria-hidden="true" size={15} /> Game Night <ArrowRight aria-hidden="true" size={14} /></Link><Link href="/departure-board"><ListChecks aria-hidden="true" size={15} /> Departure Board <ArrowRight aria-hidden="true" size={14} /></Link></div>
+      <div className="games-hub-shortcuts"><Link href="/polls"><Vote aria-hidden="true" size={15} /> Game Night <ArrowRight aria-hidden="true" size={14} /></Link><Link href="/worlds"><ListChecks aria-hidden="true" size={15} /> World Registry <ArrowRight aria-hidden="true" size={14} /></Link></div>
     </div>
 
     <section className="games-hub-section">

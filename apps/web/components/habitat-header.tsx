@@ -1,8 +1,37 @@
+import { cache } from "react";
 import Link from "next/link";
 import { Award, CalendarRange, ChevronDown, Crown, Landmark, LogIn, Menu, NotebookPen, Radio, ScrollText, Settings, Swords, Target, Trophy, UserRound, Users } from "lucide-react";
+import { getPrismaClient } from "@habitat/db/client";
 import { auth } from "@/auth";
 import { NavDisclosure } from "@/components/nav-disclosure";
 import { getLiveStreamSummary } from "@/lib/stream-showcase";
+
+const HEADER_STATUS_TTL_MS = 20_000;
+let headerStatusCache: { expiresAt: number; value: { label: string; tone: "ok" | "warn" | "down" } } | null = null;
+
+const getRegistryStatus = cache(async (): Promise<{ label: string; tone: "ok" | "warn" | "down" }> => {
+  const now = Date.now();
+  if (headerStatusCache && now < headerStatusCache.expiresAt) return headerStatusCache.value;
+  try {
+    const db = getPrismaClient();
+    const [heartbeat, criticalSignals] = await Promise.all([
+      db.serviceHeartbeat.findUnique({ where: { service: "WORKER" }, select: { observedAt: true, intervalMs: true } }),
+      db.pulseSignal.count({ where: { status: "CRITICAL" } }),
+    ]);
+    const staleLimitMs = Math.max((heartbeat?.intervalMs ?? 15_000) * 6, 120_000);
+    const value: { label: string; tone: "ok" | "warn" | "down" } = !heartbeat
+      ? { label: "Telemetry pending", tone: "warn" }
+      : now - heartbeat.observedAt.getTime() > staleLimitMs
+        ? { label: "Monitor stale", tone: "down" }
+        : criticalSignals > 0
+          ? { label: "Pulse alert", tone: "warn" }
+          : { label: "Registry online", tone: "ok" };
+    headerStatusCache = { expiresAt: now + HEADER_STATUS_TTL_MS, value };
+    return value;
+  } catch {
+    return { label: "Registry checking", tone: "warn" };
+  }
+});
 
 const navigation = [
   { href: "/", label: "Great Hall", icon: Landmark },
@@ -23,7 +52,7 @@ const progressNavigation = [
 ];
 
 export async function HabitatHeader() {
-  const [session, liveStreams] = await Promise.all([auth(), getLiveStreamSummary()]);
+  const [session, liveStreams, registryStatus] = await Promise.all([auth(), getLiveStreamSummary(), getRegistryStatus()]);
   const canOpenCodex = Boolean(session?.user?.isActive && session.user.role !== "VIEWER");
   const streamLabel = liveStreams.liveCount > 0 ? `${liveStreams.liveCount} Live` : "Streams";
 
@@ -66,7 +95,7 @@ export async function HabitatHeader() {
         </NavDisclosure>
       </nav>
       <div className="header-actions">
-        <div className="header-status"><span /> Registry online</div>
+        <div className={`header-status status-${registryStatus.tone}`}><span /> {registryStatus.label}</div>
         {session?.user?.isActive ? (
           <>
             {session.user.role === "ADMIN" ? <Link className="profile-link" href="/admin"><Settings aria-hidden="true" size={15} /> Admin</Link> : null}

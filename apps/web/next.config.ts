@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
 
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  process.env.NODE_ENV === "production"
+    ? "script-src 'self' 'unsafe-inline'"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-src 'self' https://player.twitch.tv https://www.twitch.tv",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://steamcommunity.com https://discord.com https://id.twitch.tv",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
-  transpilePackages: ["@habitat/db", "@habitat/shared"],
+  transpilePackages: ["@habitat/db", "@habitat/identity", "@habitat/shared"],
   // Which build directory this process reads or writes. The deploy script sets
   // it to a fresh `.next-<stamp>` for the build, then points the service at
   // that directory and restarts — so a deploy never writes into the tree the
@@ -38,6 +54,7 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+        { key: "Content-Security-Policy", value: contentSecurityPolicy },
       ],
     }];
   },

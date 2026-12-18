@@ -1,8 +1,11 @@
+import { cache } from "react";
 import { getPrismaClient } from "@habitat/db/client";
 import { resolveTwitchProvider, twitchChannelUrl, twitchEmbedUrl, twitchThumbnailUrl } from "@habitat/shared";
 import { publicOrigin } from "@/lib/public-url";
 
-const db = getPrismaClient();
+const getDb = () => getPrismaClient();
+const LIVE_SUMMARY_TTL_MS = 20_000;
+let liveSummaryCache: { expiresAt: number; value: { liveCount: number; topLogin: string | null; topDisplayName: string | null } } | null = null;
 
 export type ShowcaseMember = {
   username: string | null;
@@ -174,6 +177,7 @@ function signalOf(
 }
 
 export async function getStreamShowcase(): Promise<StreamShowcase> {
+  const db = getDb();
   const parentHosts = embedParentHosts();
   const channelSelect = {
     id: true, login: true, displayName: true, profileImageUrl: true, offlineImageUrl: true, broadcasterType: true,
@@ -271,7 +275,10 @@ export async function getStreamShowcase(): Promise<StreamShowcase> {
 }
 
 /** Minimal live count for the header and Great Hall, kept cheap on purpose. */
-export async function getLiveStreamSummary(): Promise<{ liveCount: number; topLogin: string | null; topDisplayName: string | null }> {
+export const getLiveStreamSummary = cache(async (): Promise<{ liveCount: number; topLogin: string | null; topDisplayName: string | null }> => {
+  const now = Date.now();
+  if (liveSummaryCache && now < liveSummaryCache.expiresAt) return liveSummaryCache.value;
+  const db = getDb();
   const [liveCount, top] = await Promise.all([
     db.twitchChannel.count({ where: { showcaseEnabled: true, isLive: true } }),
     db.twitchChannel.findFirst({
@@ -280,5 +287,7 @@ export async function getLiveStreamSummary(): Promise<{ liveCount: number; topLo
       select: { login: true, displayName: true },
     }),
   ]);
-  return { liveCount, topLogin: top?.login ?? null, topDisplayName: top?.displayName ?? null };
-}
+  const value = { liveCount, topLogin: top?.login ?? null, topDisplayName: top?.displayName ?? null };
+  liveSummaryCache = { expiresAt: now + LIVE_SUMMARY_TTL_MS, value };
+  return value;
+});

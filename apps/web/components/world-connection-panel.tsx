@@ -47,14 +47,22 @@ export function WorldConnectionPanel({ slug, state, canAccess }: { slug: PlayerG
     if (!canAccess) return;
     const firstLoad = window.requestAnimationFrame(() => { void refresh(); });
     const poll = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 20000);
-    const tick = window.setInterval(() => setClock(Date.now()), 1000);
     const focus = () => { if (document.visibilityState === "visible") void refresh(); };
     document.addEventListener("visibilitychange", focus);
-    return () => { window.cancelAnimationFrame(firstLoad); request.current?.abort(); window.clearInterval(poll); window.clearInterval(tick); document.removeEventListener("visibilitychange", focus); };
+    return () => { window.cancelAnimationFrame(firstLoad); request.current?.abort(); window.clearInterval(poll); document.removeEventListener("visibilitychange", focus); };
   }, [canAccess, refresh]);
 
   const details = result?.status === "ready" ? result.details : null;
-  const fresh = details !== null && clock < Date.parse(details.expiresAt);
+  const expiresAtMs = details ? Date.parse(details.expiresAt) : null;
+
+  useEffect(() => {
+    if (expiresAtMs === null || Number.isNaN(expiresAtMs)) return;
+    const delayMs = Math.max(0, expiresAtMs - Date.now()) + 25;
+    const timer = window.setTimeout(() => setClock(Date.now()), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [expiresAtMs]);
+
+  const fresh = details !== null && expiresAtMs !== null && clock < expiresAtMs;
   const currentState = result?.status === "ready" ? result.state : state;
   const canJoin = currentState === "ONLINE" || currentState === "DEGRADED" || currentState === "UNKNOWN";
   const accessDenied = !canAccess || result?.status === "unauthorized";

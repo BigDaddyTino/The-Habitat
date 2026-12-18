@@ -31,7 +31,7 @@ export default async function AdminOperationsPage() {
       <div className="page-intro operation-intro">
         <div><p className="eyebrow">Admin / operations</p><h1>World control.</h1></div>
         <OperationsRefresh />
-        <p>Click a button to run an operation. Update stops the world if needed, installs the update, then starts it again. Progress appears here automatically; monitoring confirms when the world is ready to join.</p>
+        <p>Click Start immediately, or tap Stop, Restart, or Update twice to confirm. Update installs patches via SteamCMD: running worlds restart afterward, while sleeping worlds remain sleeping.</p>
       </div>
       <div className="operations-grid">
         {servers.map((server) => {
@@ -66,7 +66,7 @@ function formatLabel(value: string): string {
 }
 
 function formatTime(value: Date): string {
-  return value.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  return value.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
 
 function stateTone(state: string): string {
@@ -100,10 +100,12 @@ function commandDetail(result: unknown, at: Date, status: string): string {
   if (isRecord(result) && typeof result.phase === "string") {
     const labels: Record<string, string> = {
       QUEUED: "Update queued. Waiting for the updater.",
-      STOPPING: "Stopping the world before updating?",
-      UPDATING: "Installing the update. This may take several minutes?",
-      STARTING: "Update installed. Starting the world?",
-      SUCCEEDED: "Update complete. Game process started; monitoring checks readiness.",
+      STOPPING: "Stopping the world before updating…",
+      UPDATING: "Installing the update. This may take several minutes…",
+      STARTING: "Update installed. Starting the world…",
+      SUCCEEDED: result.finalState === "STOPPED"
+        ? "Update complete. World remains sleeping as before."
+        : "Update complete. Game process started; monitoring checks readiness.",
       FAILED: "Update failed. Check the reported reason before retrying.",
     };
     return labels[result.phase] ?? `Recorded ${formatTime(at)}`;

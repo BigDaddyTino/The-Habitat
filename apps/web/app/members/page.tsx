@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 import Link from "next/link";
 import { Crown, Gamepad2, Laptop, MailPlus, Radio, ShieldCheck, Smartphone, Sparkles, Users } from "lucide-react";
 import { auth } from "@/auth";
@@ -87,7 +87,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <div><dt>In a world</dt><dd>{playingCount}</dd></div>
         </dl>
       </div>
-      <div className="members-legend-mark" aria-hidden="true"><img alt="" src="/images/ui/members-legendary-standard.png" /><small>Every world leaves a mark.<br />Every member carries the fire.</small></div>
+      <div className="members-legend-mark" aria-hidden="true"><Image alt="" height={1402} priority sizes="(max-width: 800px) 160px, 240px" src="/images/ui/members-legendary-standard.webp" width={1122} /><small>Every world leaves a mark.<br />Every member carries the fire.</small></div>
     </section>
 
     <main className="members-body">

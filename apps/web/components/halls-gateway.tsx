@@ -29,7 +29,7 @@ export function HallsGateway({ legends, shame }: { legends: HallDoorProps; shame
   return <section className="halls-gateway" onPointerMove={moveLight} onPointerLeave={resetLight} ref={gateway} aria-label="Choose a record hall">
     <div className="halls-gateway-stars" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
     <Link className="hall-door hall-door-legends" href="/hall-of-legends">
-      <Image alt="A vast ironwood and brass trophy chamber built around a gilded antler monument" fill priority sizes="(max-width: 760px) 100vw, 50vw" src="/images/halls/hall-legends-cinematic.png" />
+      <Image alt="A vast ironwood and brass trophy chamber built around a gilded antler monument" fill priority sizes="(max-width: 760px) 100vw, 50vw" src="/images/halls/hall-legends-cinematic.webp" />
       <span className="hall-door-shade" aria-hidden="true" />
       <span className="hall-door-sigil"><Crown aria-hidden="true" /><i /></span>
       <span className="hall-door-copy">
@@ -51,7 +51,7 @@ export function HallsGateway({ legends, shame }: { legends: HallDoorProps; shame
     </div>
 
     <Link className="hall-door hall-door-shame" href="/hall-of-shame">
-      <Image alt="A crooked, ember-lit gallery of ridiculous gaming mishaps and toppled armor" fill priority sizes="(max-width: 760px) 100vw, 50vw" src="/images/halls/hall-shame-cinematic.png" />
+      <Image alt="A crooked, ember-lit gallery of ridiculous gaming mishaps and toppled armor" fill priority sizes="(max-width: 760px) 100vw, 50vw" src="/images/halls/hall-shame-cinematic.webp" />
       <span className="hall-door-shade" aria-hidden="true" />
       <span className="hall-door-sigil"><ShieldAlert aria-hidden="true" /><i /></span>
       <span className="hall-door-copy">

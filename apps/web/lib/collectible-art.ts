@@ -85,9 +85,9 @@ export function getCollectibleVisual(item: Pick<CollectibleIdentity, "code" | "k
 }
 
 export const collectibleAtlasPaths = {
-  badge: "/images/collectibles/badge-relief-atlas.png",
-  medal: "/images/collectibles/medal-relief-atlas.png",
-  trophy: "/images/collectibles/trophy-relief-atlas.png",
+  badge: "/images/collectibles/badge-relief-atlas.webp",
+  medal: "/images/collectibles/medal-relief-atlas.webp",
+  trophy: "/images/collectibles/trophy-relief-atlas.webp",
 } as const;
 
 export const collectibleAtlasGrid = {

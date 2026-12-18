@@ -1,9 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { habitatLiveBrowserEvent, type AchievementRarity, type AchievementRewardKind, type HabitatLiveEventBatch, type VerifiedHabitatLiveEvent } from "@habitat/shared";
-import { RewardCeremony } from "@/components/reward-ceremony";
 import { rewardPreviewEvent, type RewardCeremonyDetail } from "@/lib/reward-events";
+
+const RewardCeremony = dynamic(
+  () => import("@/components/reward-ceremony").then((module) => module.RewardCeremony),
+  { ssr: false },
+);
+
+const LIVE_EVENT_POLL_INTERVAL_MS = 15_000;
+const PROGRESSION_POLL_INTERVAL_MS = 30_000;
+const MAX_SEEN_LIVE_EVENTS = 500;
 
 type ProgressionResponse = {
   level: number;
@@ -66,6 +75,7 @@ export function ProgressionToasts({ enabled, initialLiveCursor }: { enabled: boo
     let cursor = initialLiveCursor;
     const seen = new Set<string>();
     const poll = async () => {
+      if (document.visibilityState !== "visible") return;
       const response = await fetch(`/api/live-events?since=${encodeURIComponent(cursor)}`, { cache: "no-store" }).catch(() => null);
       if (!response?.ok || stopped) return;
       const batch = await response.json() as HabitatLiveEventBatch;
@@ -73,6 +83,10 @@ export function ProgressionToasts({ enabled, initialLiveCursor }: { enabled: boo
       const fresh = batch.events.filter((event) => !seen.has(event.id));
       for (const event of fresh) {
         seen.add(event.id);
+        if (seen.size > MAX_SEEN_LIVE_EVENTS) {
+          const oldest = seen.values().next().value;
+          if (oldest) seen.delete(oldest);
+        }
         window.dispatchEvent(new CustomEvent<VerifiedHabitatLiveEvent>(habitatLiveBrowserEvent, { detail: event }));
       }
       // The Hall still reacts to your own legend, but the toast is left to the
@@ -81,15 +95,18 @@ export function ProgressionToasts({ enabled, initialLiveCursor }: { enabled: boo
       enqueue(broadcast.map((event) => ({ id: `live-${event.id}`, ...event.ceremony })));
       cursor = batch.cursor;
     };
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
     void poll();
-    const interval = window.setInterval(() => { void poll(); }, 5_000);
-    return () => { stopped = true; window.clearInterval(interval); };
+    const interval = window.setInterval(() => { void poll(); }, LIVE_EVENT_POLL_INTERVAL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { stopped = true; window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
   }, [enabled, initialLiveCursor]);
 
   useEffect(() => {
     if (!enabled) return;
     let stopped = false;
     const poll = async () => {
+      if (document.visibilityState !== "visible") return;
       const response = await fetch("/api/progression", { cache: "no-store" }).catch(() => null);
       if (!response?.ok || stopped) return;
       const data = await response.json() as ProgressionResponse;
@@ -114,9 +131,11 @@ export function ProgressionToasts({ enabled, initialLiveCursor }: { enabled: boo
       localStorage.setItem(lastLevelKey, String(data.level));
       initialized.current = true;
     };
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
     void poll();
-    const interval = window.setInterval(() => { void poll(); }, 30_000);
-    return () => { stopped = true; window.clearInterval(interval); };
+    const interval = window.setInterval(() => { void poll(); }, PROGRESSION_POLL_INTERVAL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { stopped = true; window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
   }, [enabled]);
 
   useEffect(() => {

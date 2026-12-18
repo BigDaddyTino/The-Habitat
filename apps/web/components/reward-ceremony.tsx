@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { Crown, Sparkles, Trophy, Zap } from "lucide-react";
 import { rarityPresentation } from "@habitat/shared";
-import type { Artboard, File as RiveFile, StateMachineInstance, WrappedRenderer } from "@rive-app/canvas-advanced-single";
 import type { BufferAttribute } from "three";
 import type { RewardCeremonyDetail } from "@/lib/reward-events";
 import { RewardEmblem } from "@/components/reward-emblem";
@@ -13,49 +12,21 @@ import type { PhysicalRewardKind } from "@/lib/collectible-art";
 export function RewardCeremony({ toast, leaving = false }: { toast: RewardCeremonyDetail; leaving?: boolean }) {
   const rootRef = useRef<HTMLElement>(null);
   const threeCanvasRef = useRef<HTMLCanvasElement>(null);
-  const riveCanvasRef = useRef<HTMLCanvasElement>(null);
   const presentation = rarityPresentation[toast.rarity];
   const headline = toast.preview ? "Cinematic visual preview" : toast.kind === "achievement" ? `${presentation.label} achievement` : toast.kind === "level" ? "Habitat level increased" : toast.kind === "world" ? `${presentation.label} live event` : "Verified XP recorded";
 
   useEffect(() => {
     const root = rootRef.current;
     const threeCanvas = threeCanvasRef.current;
-    const riveCanvas = riveCanvasRef.current;
-    if (!root || !threeCanvas || !riveCanvas) return;
+    if (!root || !threeCanvas) return;
     let disposed = false;
     let threeRenderer: import("three").WebGLRenderer | null = null;
-    let riveFile: RiveFile | null = null;
-    let riveArtboard: Artboard | null = null;
-    let riveStateMachine: StateMachineInstance | null = null;
-    let riveRenderer: WrappedRenderer | null = null;
     const geometries: import("three").BufferGeometry[] = [];
     const materials: import("three").Material[] = [];
 
     const initialize = async () => {
-      const [THREE, riveModule, response] = await Promise.all([
-        import("three"),
-        import("@rive-app/canvas-advanced-single"),
-        fetch("/rive/habitat-vista-control.riv", { cache: "force-cache" }),
-      ]);
+      const THREE = await import("three");
       if (disposed) return;
-      const runtime = await riveModule.default();
-      if (!response.ok) throw new Error(`Reward Rive asset unavailable (${response.status})`);
-      const file = await runtime.load(new Uint8Array(await response.arrayBuffer()));
-      if (disposed) { file.unref(); return; }
-      const artboard = file.defaultArtboard();
-      const machineDefinition = artboard.stateMachineByName("State Machine 1") ?? artboard.stateMachineByIndex(0);
-      const machine = new runtime.StateMachineInstance(machineDefinition, artboard);
-      const riveRenderContext = runtime.makeRenderer(riveCanvas);
-      riveFile = file; riveArtboard = artboard; riveStateMachine = machine; riveRenderer = riveRenderContext;
-      const riveBounds = riveCanvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      riveCanvas.width = Math.max(1, Math.round(riveBounds.width * ratio));
-      riveCanvas.height = Math.max(1, Math.round(riveBounds.height * ratio));
-      artboard.devicePixelRatioUsed = ratio;
-      const artboardBounds = artboard.bounds;
-      const centerX = (artboardBounds.minX + artboardBounds.maxX) / 2;
-      const centerY = (artboardBounds.minY + artboardBounds.maxY) / 2;
-      machine.pointerMove(centerX, centerY, 1); machine.pointerDown(centerX, centerY, 1); machine.pointerUp(centerX, centerY, 1);
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
@@ -126,11 +97,6 @@ export function RewardCeremony({ toast, leaving = false }: { toast: RewardCeremo
         particleMaterial.opacity = Math.max(0.12, particleMaterial.opacity - delta * 0.055);
         ring.rotation.z += delta * (highTier ? 0.72 : 0.42); ring.rotation.x = Math.sin(time * 0.0008) * 0.18;
         core.rotation.x += delta * 0.7; core.rotation.y += delta * 1.1;
-
-        machine.advanceAndApply(delta * (highTier ? 1.25 : 1)); artboard.advance(delta);
-        riveRenderContext.clear(); riveRenderContext.save();
-        riveRenderContext.align(runtime.Fit.contain, runtime.Alignment.center, { minX: 0, minY: 0, maxX: riveCanvas.width, maxY: riveCanvas.height }, artboard.bounds);
-        artboard.draw(riveRenderContext); riveRenderContext.restore(); runtime.resolveAnimationFrame();
         threeRenderer.render(scene, camera);
       };
       root.setAttribute("data-ceremony-ready", "true");
@@ -140,13 +106,10 @@ export function RewardCeremony({ toast, leaving = false }: { toast: RewardCeremo
 
     let detach: (() => void) | undefined;
     void initialize().then((value) => {
-      // If the effect was cleaned up while initialize() was still resolving, run the
-      // returned teardown immediately so the resize listener is never leaked.
       if (disposed) value?.(); else detach = value;
     }).catch(() => root.setAttribute("data-ceremony-fallback", "true"));
     return () => {
       disposed = true; detach?.(); threeRenderer?.setAnimationLoop(null);
-      riveStateMachine?.delete(); riveArtboard?.delete(); riveRenderer?.delete(); riveFile?.unref();
       geometries.forEach((value) => value.dispose()); materials.forEach((value) => value.dispose()); threeRenderer?.dispose();
     };
   }, [presentation.ceremony, presentation.color, presentation.glow, toast.id]);
@@ -157,7 +120,7 @@ export function RewardCeremony({ toast, leaving = false }: { toast: RewardCeremo
     <canvas className="reward-three-canvas" ref={threeCanvasRef} aria-hidden="true" />
     <div className="reward-toast-card">
       <i className="reward-toast-scan" aria-hidden="true" />
-      <div className="reward-toast-sigil"><canvas className="reward-rive-canvas" ref={riveCanvasRef} aria-hidden="true" />{physicalReward ? <CollectibleCanvas item={{ code: physicalReward.code ?? `unclassified-${physicalReward.kind.toLowerCase()}`, name: physicalReward.name, kind: physicalReward.kind, rarity: toast.rarity, achievementName: toast.title }} className="reward-toast-collectible" /> : <RewardEmblem rarity={toast.rarity} kind={emblemKind} size="large" />}</div>
+      <div className="reward-toast-sigil"><span className="reward-sigil-aura" aria-hidden="true" />{physicalReward ? <CollectibleCanvas item={{ code: physicalReward.code ?? `unclassified-${physicalReward.kind.toLowerCase()}`, name: physicalReward.name, kind: physicalReward.kind, rarity: toast.rarity, achievementName: toast.title }} className="reward-toast-collectible" /> : <RewardEmblem rarity={toast.rarity} kind={emblemKind} size="large" />}</div>
       <div className="reward-toast-copy"><p className="eyebrow">{headline}</p><strong>{toast.title}</strong><span>{toast.detail}</span>{toast.points ? <small>+{toast.points} achievement points</small> : null}</div>
       <div className="reward-toast-loot">{toast.rewards?.length ? toast.rewards.slice(0, 3).map((reward) => <span key={`${reward.kind}-${reward.name}`}><Trophy aria-hidden="true" size={12} />{reward.name}</span>) : toast.kind === "level" ? <span><Crown aria-hidden="true" size={12} />Milestone reached</span> : toast.kind === "xp" ? <span><Zap aria-hidden="true" size={12} />Verified progress</span> : toast.kind === "world" ? <span><Sparkles aria-hidden="true" size={12} />Verified Chronicle event</span> : <span><Sparkles aria-hidden="true" size={12} />Archive updated</span>}</div>
     </div>

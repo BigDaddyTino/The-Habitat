@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
+import sharp from "sharp";
 import { groupRecordsByCategory, hallCategories, hallCategoryArtPath, HALL_CATEGORY_LIMIT } from "./hall-categories";
 import type { RecordHall } from "./record-data";
 
@@ -31,7 +32,7 @@ test("each hall showcases exactly five distinctly-slugged categories", () => {
     assert.equal(categories.length, HALL_CATEGORY_LIMIT, `${hall} must present ${HALL_CATEGORY_LIMIT} categories`);
     assert.equal(new Set(categories.map((entry) => entry.slug)).size, HALL_CATEGORY_LIMIT, `${hall} slugs must be unique`);
     assert.equal(new Set(categories.map((entry) => hallCategoryArtPath(hall, entry))).size, HALL_CATEGORY_LIMIT, `${hall} art paths must be unique`);
-    for (const entry of categories) assert.match(hallCategoryArtPath(hall, entry), /^\/images\/halls\/category-(legends|shame)-[a-z0-9-]+\.png$/);
+    for (const entry of categories) assert.match(hallCategoryArtPath(hall, entry), /^\/images\/halls\/category-(legends|shame)-[a-z0-9-]+\.webp$/);
   }
 });
 
@@ -63,10 +64,10 @@ test("every category banner is authored at the 2400x1000 cinematic spec", async 
   for (const hall of halls) {
     for (const category of hallCategories(hall)) {
       const path = hallCategoryArtPath(hall, category);
-      const bytes = await readFile(resolve(process.cwd(), "public", `.${path}`));
-      assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${path} must be a PNG`);
-      assert.equal(bytes.readUInt32BE(16), 2400, `${path} must be 2400px wide`);
-      assert.equal(bytes.readUInt32BE(20), 1000, `${path} must be 1000px tall`);
+      const meta = await sharp(resolve(process.cwd(), "public", `.${path}`)).metadata();
+      assert.equal(meta.format, "webp", `${path} must be a WebP`);
+      assert.equal(meta.width, 2400, `${path} must be 2400px wide`);
+      assert.equal(meta.height, 1000, `${path} must be 1000px tall`);
     }
   }
 });

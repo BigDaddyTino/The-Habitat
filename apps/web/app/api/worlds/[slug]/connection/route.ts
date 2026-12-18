@@ -19,9 +19,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   }
   const { slug } = await params;
   if (!isPlayerGameSlug(slug)) return json({ status: "unavailable", message: "This world has no connection guide." }, 404);
-  const world = await getWorldBySlug(slug);
-  if (!world?.enabled) return json({ status: "unavailable", message: "This world is not accepting connections." }, 404);
   try {
+    const world = await getWorldBySlug(slug);
+    if (!world?.enabled) return json({ status: "unavailable", message: "This world is not accepting connections." }, 404);
     const configuration = addressConfiguration(process.env);
     if (!configuration) return json({ status: "unconfigured", message: "Connection details are being prepared. Check back shortly." });
     const address = await resolvePlayerAddress(configuration);

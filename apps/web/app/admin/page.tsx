@@ -42,7 +42,7 @@ export default async function AdminPage() {
   return <section className="admin-page admin-overview-page">
     <header className="admin-overview-hero">
       <div><p className="eyebrow">Administrator command deck</p><h1>The lodge,<br /><em>under watch.</em></h1><p>Welcome back, {user.name ?? "keeper"}. Identity, community, and world operations are separated into clear stations. Every control remains authenticated and audit logged.</p></div>
-      <div className="admin-command-reliquary" aria-hidden="true"><Image alt="" height={1402} priority src="/images/ui/admin-command-reliquary.png" width={1122} /><span>Authenticated controls<br />Permanent audit trail</span></div>
+      <div className="admin-command-reliquary" aria-hidden="true"><Image alt="" height={1402} priority src="/images/ui/admin-command-reliquary.webp" width={1122} /><span>Authenticated controls<br />Permanent audit trail</span></div>
     </header>
 
     <div className="admin-overview-metrics">

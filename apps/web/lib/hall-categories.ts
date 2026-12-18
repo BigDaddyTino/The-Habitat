@@ -42,7 +42,7 @@ export function hallCategories(hall: RecordHall): HallCategory[] {
 
 /** Where a category's cinematic art lives once it is authored. */
 export function hallCategoryArtPath(hall: RecordHall, category: HallCategory) {
-  return `/images/halls/category-${hall === "SHAME" ? "shame" : "legends"}-${category.slug}.png`;
+  return `/images/halls/category-${hall === "SHAME" ? "shame" : "legends"}-${category.slug}.webp`;
 }
 
 const artPresence = new Map<string, boolean>();

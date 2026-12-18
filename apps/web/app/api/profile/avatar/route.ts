@@ -2,12 +2,13 @@ import "@/lib/environment";
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getPrismaClient } from "@habitat/db/client";
 import { avatarStorageDirectory, resolveAvatarFile, uploadedAvatarFilename } from "@/lib/avatar-storage";
 import { hasRequiredRole } from "@/lib/permissions";
-import { publicUrl } from "@/lib/public-url";
+import { isPublicOrigin, publicUrl } from "@/lib/public-url";
 
 const db = getPrismaClient();
 const maxAvatarBytes = 2 * 1024 * 1024;
@@ -27,6 +28,14 @@ async function removePreviousUpload(image: string | null) {
 }
 
 export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  const secFetchSite = request.headers.get("sec-fetch-site");
+  if (
+    (origin && !isPublicOrigin(origin, request.url))
+    || (!origin && secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none")
+  ) {
+    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
   const session = await auth();
   if (!session?.user?.id || !session.user.isActive || !hasRequiredRole(session.user.role, "USER")) return NextResponse.redirect(publicUrl("/sign-in", request.url), 303);
   const formData = await request.formData().catch(() => null);
@@ -39,12 +48,23 @@ export async function POST(request: Request) {
   const imageType = imageTypes[upload.type as keyof typeof imageTypes];
   if (!imageType.magic(bytes)) return NextResponse.redirect(publicUrl("/profile?avatar=invalid", request.url), 303);
 
+  let encoded: Buffer;
+  try {
+    encoded = await sharp(bytes)
+      .rotate()
+      .resize(512, 512, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 84 })
+      .toBuffer();
+  } catch {
+    return NextResponse.redirect(publicUrl("/profile?avatar=invalid", request.url), 303);
+  }
+
   const directory = avatarStorageDirectory();
   await mkdir(directory, { recursive: true });
-  const filename = `${randomUUID()}.${imageType.extension}`;
+  const filename = `${randomUUID()}.webp`;
   const target = path.resolve(directory, filename);
   if (!target.startsWith(`${directory}${path.sep}`)) return NextResponse.redirect(publicUrl("/profile?avatar=invalid", request.url), 303);
-  await writeFile(target, bytes, { flag: "wx" });
+  await writeFile(target, encoded, { flag: "wx" });
 
   const user = await db.user.findUnique({ where: { id: session.user.id }, select: { image: true } });
   const image = `/member-avatars/${filename}`;

@@ -377,7 +377,6 @@ export function HallAtmosphere({ activePlayers = 0, ...initial }: GreatHallAtmos
 
   return <>
     <div ref={atmosphereRef} className={`hall-atmosphere sky-${atmosphere.sky} encounter-${atmosphere.encounter}${activePlayers >= 5 || liveReaction?.kind === "HALL_CROWD" ? " hall-is-busy" : ""}${liveReaction ? ` live-${liveReaction.kind.toLowerCase().replaceAll("_", "-")}` : ""}`} data-encounter={atmosphere.encounter} data-live-event={liveReaction?.id} data-preview={isVisualPreview ? "true" : undefined} style={eventStyle}>
-      <Image className="hall-event-preload" src="/images/hall-events/bear.png" alt="" width={906} height={969} sizes="(max-width: 800px) 250px, 350px" preload aria-hidden="true" />
       <canvas ref={threeCanvasRef} className="hall-three-canvas" aria-hidden="true" />
       <div className="hall-haze" aria-hidden="true" /><div className="hall-stars" aria-hidden="true" /><div className="hall-aurora" aria-hidden="true" />
       <div className="hall-live-impact" aria-hidden="true" />
@@ -401,12 +400,12 @@ export function HallAtmosphere({ activePlayers = 0, ...initial }: GreatHallAtmos
         </div>
         <div className="hall-cloud cloud-one" /><div className="hall-cloud cloud-two" />
         <div className="hall-ravens">
-          {RAVEN_PLATES.map((raven, index) => <Image className={`hall-raven-plate hall-raven-${raven}`} src="/images/hall-events/ravens.png" alt="" width={1629} height={777} sizes="(max-width: 800px) 280px, 390px" preload={index === 0} key={raven} />)}
+          {RAVEN_PLATES.map((raven, index) => <Image className={`hall-raven-plate hall-raven-${raven}`} src="/images/hall-events/ravens.webp" alt="" width={1629} height={777} sizes="(max-width: 800px) 280px, 390px" preload={index === 0} key={raven} />)}
         </div>
         <div className="hall-ufo">
           <div className="hall-ufo-haze" />
           <div className="hall-ufo-beam" />
-          <div className="hall-ufo-craft"><Image src="/images/hall-events/ufo.png" alt="" width={686} height={214} sizes="(max-width: 800px) 190px, 290px" preload /><i /><i /><i /></div>
+          <div className="hall-ufo-craft"><Image src="/images/hall-events/ufo.webp" alt="" width={686} height={214} sizes="(max-width: 800px) 190px, 290px" preload /><i /><i /><i /></div>
         </div>
         <div className="hall-comet"><i /><i /><span /></div>
         <div className="hall-fireflies">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
@@ -415,7 +414,7 @@ export function HallAtmosphere({ activePlayers = 0, ...initial }: GreatHallAtmos
       {atmosphere.encounter === "bear" ? <>
         <button className={`hall-bear-encounter ${bearState !== "idle" ? "is-roaring" : ""}`} type="button" onClick={() => { void meetTheBear(); }} aria-label="A black bear is visiting the Great Hall balcony. Tap it before it leaves.">
           <span className="hall-bear-shadow" aria-hidden="true" />
-          <Image src="/images/hall-events/bear.png" alt="" width={906} height={969} sizes="(max-width: 800px) 250px, 350px" />
+          <Image src="/images/hall-events/bear.webp" alt="" width={906} height={969} sizes="(max-width: 800px) 250px, 350px" />
           <span className="hall-bear-blink" aria-hidden="true"><i /><i /></span>
           <span className="hall-bear-caption">Something is watching</span>
         </button>

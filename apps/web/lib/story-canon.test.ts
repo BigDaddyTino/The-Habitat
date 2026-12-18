@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
+const readSource = (filePath: string) => readFileSync(filePath, "utf8").replaceAll("\r\n", "\n");
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { storyArcCategories, storyCanonPacketTargetKinds } from "@habitat/shared";
@@ -112,7 +114,7 @@ test("the thread sheet carries the packets through instead of composing them awa
   // The sheet serializes the WHOLE meta object into one hidden field and zod
   // strips what it does not see, so a missing pass-through line is a data
   // loss with no error attached to it.
-  const sheets = readFileSync(join(process.cwd(), "components/story-entry-sheets.tsx"), "utf8");
+  const sheets = readSource(join(process.cwd(), "components/story-entry-sheets.tsx"));
   const composed = sheets.slice(sheets.indexOf("const composed: StoryThreadMeta = {"));
   assert.match(composed.slice(0, 1400), /canonPackets: asArray\(source\.canonPackets\)/, "ThreadSheet must pass canonPackets straight through");
 
@@ -121,7 +123,7 @@ test("the thread sheet carries the packets through instead of composing them awa
 });
 
 test("every packet action re-validates the whole thread sheet on the way out", () => {
-  const actions = readFileSync(join(process.cwd(), "app/codex/actions.ts"), "utf8");
+  const actions = readSource(join(process.cwd(), "app/codex/actions.ts"));
   const shared = actions.slice(actions.indexOf("async function withThreadPackets"), actions.indexOf("const packetPushSchema"));
   assert.match(shared, /threadMetaSchema\.safeParse\(entry\.meta\)/, "the packets must be read through the schema");
   assert.match(shared, /threadMetaSchema\.safeParse\(\{/, "the whole meta must be re-validated before it is written");
@@ -134,7 +136,7 @@ test("every packet action re-validates the whole thread sheet on the way out", (
 });
 
 test("weaving is a one-way door, and withdrawing only reaches what is still pending", () => {
-  const actions = readFileSync(join(process.cwd(), "app/codex/actions.ts"), "utf8");
+  const actions = readSource(join(process.cwd(), "app/codex/actions.ts"));
   const weave = actions.slice(actions.indexOf("export async function markCanonPacketWoven("), actions.indexOf("export async function withdrawCanonPacket("));
   assert.match(weave, /if \(packet\.status === "woven"\) throw/, "re-weaving would rewrite who did it and when");
   assert.match(weave, /arcs: \[\.\.\.new Set\(\[\.\.\.meta\.arcs, \.\.\.wovenInto\]\)\]/, "the shipped trace is unioned, never replaced");
@@ -147,23 +149,23 @@ test("isMainline and the category are written together, everywhere an arc is wri
   // The database CHECK refuses a row where they disagree, so a writer that
   // sets one and forgets the other fails loudly. These pins say the three
   // writers actually set both, so that failure never reaches a writer.
-  const actions = readFileSync(join(process.cwd(), "app/codex/actions.ts"), "utf8");
+  const actions = readSource(join(process.cwd(), "app/codex/actions.ts"));
   for (const action of ["createArc", "updateArc"]) {
     const body = actions.slice(actions.indexOf(`export async function ${action}(`), actions.indexOf(`export async function ${action}(`) + 3000);
     assert.match(body, /isMainline: (parsed\.data\.category|nextCategory) === "MAINLINE"/, `${action} must derive isMainline from the category`);
   }
 
-  const seed = readFileSync(join(process.cwd(), "../../packages/db/scripts/ingest-story-seed.ts"), "utf8");
+  const seed = readSource(join(process.cwd(), "../../packages/db/scripts/ingest-story-seed.ts"));
   assert.match(seed, /category: arc\.isMainline \? "MAINLINE" : "SIDE_QUEST"/, "the seed ingest is the third writer");
 
-  const migration = readFileSync(join(process.cwd(), "../../packages/db/prisma/migrations/20260820120000_add_story_arc_category/migration.sql"), "utf8");
+  const migration = readSource(join(process.cwd(), "../../packages/db/prisma/migrations/20260820120000_add_story_arc_category/migration.sql"));
   assert.match(migration, /CHECK \("isMainline" = \("category" = 'MAINLINE'\)\)/, "the lockstep is enforced by the database, not by convention");
 });
 
 test("the export gains the category and keeps the boolean it always shipped", () => {
   // Additive only. An importer that knows nothing but `isMainline` keeps
   // reading exactly what it always read.
-  const exporter = readFileSync(join(process.cwd(), "lib/story-export.ts"), "utf8");
+  const exporter = readSource(join(process.cwd(), "lib/story-export.ts"));
   assert.match(exporter, /isMainline: arc\.isMainline,/, "the v1 contract's field must survive");
   assert.match(exporter, /category: arc\.category,/);
   assert.ok(storyArcCategories.includes("MAINLINE"));
@@ -172,7 +174,7 @@ test("the export gains the category and keeps the boolean it always shipped", ()
 test("the promises ledger and the ripple web read the same scan", () => {
   // Two scanners drifted the moment one of them learned about a site the
   // other did not, and the two pages would then disagree about the same board.
-  const codex = readFileSync(join(process.cwd(), "lib/story-codex.ts"), "utf8");
+  const codex = readSource(join(process.cwd(), "lib/story-codex.ts"));
   const promises = codex.slice(codex.indexOf("export async function getStoryPromises()"), codex.indexOf("export type StoryRippleSite"));
   const ripples = codex.slice(codex.indexOf("export async function getStoryRipples()"), codex.indexOf("export function ripplesForArc"));
   assert.match(promises, /await scanStoryFlagSites\(\)/);
@@ -187,7 +189,7 @@ test("the promises ledger and the ripple web read the same scan", () => {
 });
 
 test("a flag set and read inside one quest is that quest's own machinery, not a ripple", () => {
-  const codex = readFileSync(join(process.cwd(), "lib/story-codex.ts"), "utf8");
+  const codex = readSource(join(process.cwd(), "lib/story-codex.ts"));
   const ripples = codex.slice(codex.indexOf("export async function getStoryRipples()"), codex.indexOf("export function ripplesForArc"));
   assert.match(ripples, /if \(from\.arcSlug === to\.arcSlug\) continue;/, "only crossings count as ripples");
   // The amber half: a promise nobody plants, a promise nobody collects, and
@@ -237,7 +239,7 @@ test("one arc's slice of the web separates what it does from what is done to it"
 });
 
 test("the canon inbox reads its packets forgivingly and its destinations exactly", () => {
-  const codex = readFileSync(join(process.cwd(), "lib/story-codex.ts"), "utf8");
+  const codex = readSource(join(process.cwd(), "lib/story-codex.ts"));
   const reader = codex.slice(codex.indexOf("function readCanonPackets"), codex.indexOf("export async function getCanonInbox"));
   assert.match(reader, /canonPacketSchema\.safeParse\(row\)/, "a malformed packet is skipped, never thrown on");
   assert.doesNotMatch(reader, /throw /, "one bad row must not be able to take down every surface that renders the sidebar");
@@ -249,7 +251,7 @@ test("the canon inbox reads its packets forgivingly and its destinations exactly
 });
 
 test("the canon navigator is always present on desktop and starts folded on mobile", () => {
-  const source = readFileSync(join(process.cwd(), "components/canon-navigator.tsx"), "utf8");
+  const source = readSource(join(process.cwd(), "components/canon-navigator.tsx"));
   assert.match(source, /<aside className="canon-nav canon-nav-desktop">/);
   assert.match(source, /<details className="canon-nav canon-nav-mobile">/);
   assert.doesNotMatch(source, /<details className="canon-nav canon-nav-mobile" open>/);
@@ -277,8 +279,8 @@ test("the opening campaign is a real branch and merge, not a hand-drawn diagram"
 });
 
 test("the campaign heading opens the macro flow and the macro flow is derived from continuations", () => {
-  const navigator = readFileSync(join(process.cwd(), "components/canon-navigator.tsx"), "utf8");
-  const codex = readFileSync(join(process.cwd(), "lib/story-codex.ts"), "utf8");
+  const navigator = readSource(join(process.cwd(), "components/canon-navigator.tsx"));
+  const codex = readSource(join(process.cwd(), "lib/story-codex.ts"));
   assert.match(navigator, /href="\/codex\/stories\/campaign"/);
   const campaign = codex.slice(codex.indexOf("export async function getCampaignFlow"), codex.indexOf("export type CanonNavRegion"));
   assert.match(campaign, /continuesInArcId: \{ not: null \}/);
@@ -293,7 +295,7 @@ test("the writer-facing copy on the new surfaces stays out of the machine room",
   // new surface is scanned for the words that leak out of the machine room.
   const jargon = new RegExp(String.raw`(meta|metaJson|slug|slugs|category|categories)`, "i");
   for (const file of ["components/canon-navigator.tsx", "components/canon-packet-panel.tsx", "components/story-room-guide.tsx", "components/story-arc-form.tsx", "components/campaign-flow.tsx", "app/codex/stories/page.tsx", "app/codex/stories/canon/page.tsx", "app/codex/stories/campaign/page.tsx"]) {
-    const source = readFileSync(join(process.cwd(), file), "utf8");
+    const source = readSource(join(process.cwd(), file));
     for (const raw of source.split(newline)) {
       const line = raw.trim();
       if (line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) continue;
@@ -315,7 +317,7 @@ test("a quest filed to somebody counts as a tie to the world, not an orphan", ()
   // reachability scan first knew only about the place. Anyone whose sole
   // connection was that somebody opened their quest read as unconnected, which
   // sends a writer chasing a problem that is not there.
-  const codex = readFileSync(join(process.cwd(), "lib/story-codex.ts"), "utf8");
+  const codex = readSource(join(process.cwd(), "lib/story-codex.ts"));
   assert.match(codex, /select: \{ slug: true, regionEntryId: true, companionEntryId: true, factionEntryId: true \}/, "the reachability pass must read every one of an arc's entry links");
   assert.match(codex, /\[arc\.regionEntryId, arc\.companionEntryId, arc\.factionEntryId\]/, "and count all three as inbound");
   assert.doesNotMatch(codex, /arcRegionIds/, "the region-only set is what caused the gap");

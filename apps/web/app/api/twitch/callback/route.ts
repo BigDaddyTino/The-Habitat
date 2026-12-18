@@ -49,22 +49,24 @@ export async function GET(request: Request) {
   const account = await provider.verifyAuthorizationCode(code.trim(), twitchRedirectUri(publicOrigin(request.url))).catch(() => null);
   if (!account || !isVerifiableTwitchAccount(account)) return profileRedirect(request, "invalid");
 
-  // Refuse before writing: a Twitch identity belongs to exactly one member, and
-  // both the channel row and the social-account row can already claim it.
-  const [claimedChannel, claimedAccount] = await Promise.all([
-    db.twitchChannel.findUnique({ where: { twitchUserId: account.twitchUserId }, select: { userId: true } }),
-    db.userSocialAccount.findFirst({ where: { platform: "TWITCH", userId: { not: session.user.id }, OR: [{ providerAccountId: account.twitchUserId }, { handle: account.login }] }, select: { userId: true } }),
-  ]);
-  if (hasTwitchLinkConflict({ userId: session.user.id, channelUserId: claimedChannel?.userId, socialAccountUserId: claimedAccount?.userId })) return profileRedirect(request, "conflict");
-
   const now = new Date();
   const fields = twitchChannelProfileFields(account);
   const profileUrl = twitchChannelUrl(account.login);
-  const linked = await db.$transaction(async (transaction) => {
+  const outcome = await db.$transaction(async (transaction): Promise<"connected" | "conflict" | "invalid"> => {
+    // Refuse inside the serializable transaction: a Twitch identity belongs to
+    // exactly one member, and both the channel row and the social-account row
+    // can already claim it.
+    const [claimedChannel, claimedAccount] = await Promise.all([
+      transaction.twitchChannel.findUnique({ where: { twitchUserId: account.twitchUserId }, select: { userId: true } }),
+      transaction.userSocialAccount.findFirst({ where: { platform: "TWITCH", userId: { not: session.user.id }, OR: [{ providerAccountId: account.twitchUserId }, { handle: account.login }] }, select: { userId: true } }),
+    ]);
+    if (hasTwitchLinkConflict({ userId: session.user.id, channelUserId: claimedChannel?.userId, socialAccountUserId: claimedAccount?.userId })) {
+      return "conflict";
+    }
     // Guarding the update on the unconsumed, unexpired window is what makes the
     // nonce single-use: a replayed callback updates zero rows and aborts here.
     const consumed = await transaction.twitchLinkNonce.updateMany({ where: { id: nonce.id, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now } });
-    if (consumed.count !== 1) throw new Error("Twitch link response was already used.");
+    if (consumed.count !== 1) return "invalid";
     const socialAccount = await transaction.userSocialAccount.upsert({
       where: { userId_platform: { userId: session.user.id, platform: "TWITCH" } },
       create: { userId: session.user.id, platform: "TWITCH", handle: fields.login, profileUrl, providerAccountId: account.twitchUserId, verifiedAt: now },
@@ -80,9 +82,9 @@ export async function GET(request: Request) {
       select: { id: true, showcaseEnabled: true },
     });
     await transaction.auditLog.create({ data: { actorUserId: session.user.id, action: "TWITCH_CHANNEL_VERIFIED", entityType: "TwitchChannel", entityId: channel.id, after: { provider: "TWITCH", twitchUserId: account.twitchUserId, login: fields.login, showcaseEnabled: channel.showcaseEnabled } } });
-    return channel.id;
-  }).catch(() => null);
-  if (linked === null) return profileRedirect(request, "invalid");
+    return "connected";
+  }, { isolationLevel: "Serializable" }).catch(() => "invalid" as const);
+  if (outcome !== "connected") return profileRedirect(request, outcome);
   revalidatePath("/profile");
   revalidatePath("/streams");
   return profileRedirect(request, "connected");

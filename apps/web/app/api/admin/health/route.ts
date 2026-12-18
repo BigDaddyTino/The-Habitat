@@ -1,4 +1,6 @@
+import "@/lib/environment";
 import { NextResponse } from "next/server";
+import { getPrismaClient } from "@habitat/db/client";
 import { auth } from "@/auth";
 import { hasRequiredRole } from "@/lib/permissions";
 
@@ -13,5 +15,10 @@ export async function GET() {
     return NextResponse.json({ error: "Administrator access required" }, { status: 403 });
   }
 
-  return NextResponse.json({ status: "ok" });
+  try {
+    await getPrismaClient().$queryRaw`SELECT 1`;
+    return NextResponse.json({ status: "ok", database: "ok" });
+  } catch {
+    return NextResponse.json({ status: "degraded", database: "unavailable" }, { status: 503 });
+  }
 }

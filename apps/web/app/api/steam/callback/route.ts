@@ -33,14 +33,16 @@ export async function GET(request: Request) {
   const steamId = await verifySteamOpenId(parameters).catch(() => null);
   if (!steamId) return profileRedirect(request, "invalid");
 
-  const conflict = await db.userSocialAccount.findFirst({ where: { platform: "STEAM", userId: { not: session.user.id }, OR: [{ providerAccountId: steamId }, { handle: steamId }] }, select: { id: true } });
-  const claimedByAnotherMember = await db.playerIdentity.findFirst({ where: { externalProvider: "STEAM", externalAccountId: steamId, userId: { not: null }, NOT: { userId: session.user.id } }, select: { id: true } });
-  if (conflict || claimedByAnotherMember) return profileRedirect(request, "conflict");
-
   const now = new Date();
-  const linkedCount = await db.$transaction(async (transaction) => {
+  const outcome = await db.$transaction(async (transaction): Promise<{ status: "connected"; count: number } | { status: "conflict" } | { status: "invalid" }> => {
+    const [conflict, claimedByAnotherMember] = await Promise.all([
+      transaction.userSocialAccount.findFirst({ where: { platform: "STEAM", userId: { not: session.user.id }, OR: [{ providerAccountId: steamId }, { handle: steamId }] }, select: { id: true } }),
+      transaction.playerIdentity.findFirst({ where: { externalProvider: "STEAM", externalAccountId: steamId, userId: { not: null }, NOT: { userId: session.user.id } }, select: { id: true } }),
+    ]);
+    if (conflict || claimedByAnotherMember) return { status: "conflict" };
+
     const consumed = await transaction.steamLinkNonce.updateMany({ where: { id: nonce.id, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now } });
-    if (consumed.count !== 1) throw new Error("Steam link response was already used.");
+    if (consumed.count !== 1) return { status: "invalid" };
     const account = await transaction.userSocialAccount.upsert({
       where: { userId_platform: { userId: session.user.id, platform: "STEAM" } },
       create: { userId: session.user.id, platform: "STEAM", handle: steamId, profileUrl: `https://steamcommunity.com/profiles/${steamId}`, providerAccountId: steamId, verifiedAt: now },
@@ -48,11 +50,11 @@ export async function GET(request: Request) {
     });
     const identitiesLinked = await attachVerifiedSteamIdentities(transaction, session.user.id, steamId, now);
     await transaction.auditLog.create({ data: { actorUserId: session.user.id, action: "STEAM_ACCOUNT_VERIFIED", entityType: "UserSocialAccount", entityId: account.id, after: { provider: "STEAM", identitiesLinked } } });
-    return identitiesLinked;
-  }).catch(() => null);
-  if (linkedCount === null) return profileRedirect(request, "invalid");
+    return { status: "connected", count: identitiesLinked };
+  }, { isolationLevel: "Serializable" }).catch(() => ({ status: "invalid" as const }));
+  if (outcome.status !== "connected") return profileRedirect(request, outcome.status);
   revalidatePath("/profile");
   revalidatePath("/profile/identities");
   revalidatePath("/admin/claims");
-  return profileRedirect(request, `connected-${linkedCount}`);
+  return profileRedirect(request, `connected-${outcome.count}`);
 }

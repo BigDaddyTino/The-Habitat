@@ -15,17 +15,34 @@ import { getLiveStreamSummary } from "@/lib/stream-showcase";
 import { hasRole } from "@/lib/authorization";
 import { storyReadRole } from "@/lib/story-codex";
 
+function monitorFocusPriority(state: string): number {
+  if (state === "DOWN_UNEXPECTEDLY") return 0;
+  if (state === "DEGRADED") return 1;
+  if (state === "UPDATING" || state === "STARTING" || state === "STOPPING") return 2;
+  if (state === "ONLINE") return 3;
+  if (state === "SLEEPING") return 4;
+  return 5;
+}
+
 export default async function GreatHallPage() {
-  const worlds = await getWorlds();
-  const chronicle = await getChronicleEvents({ limit: 4 });
-  const activePoll = await getActivePoll();
+  const [worlds, chronicle, activePoll, liveStreams] = await Promise.all([
+    getWorlds(),
+    getChronicleEvents({ limit: 4 }),
+    getActivePoll(),
+    getLiveStreamSummary(),
+  ]);
   const liveWorlds = worlds.filter((world) => world.state === "ONLINE");
   const reportingWorlds = worlds.filter((world) => world.state !== "UNKNOWN");
-  const monitorFocus = reportingWorlds[0] ?? null;
+  const monitorFocus = [...reportingWorlds].sort((left, right) => {
+    const priority = monitorFocusPriority(left.state) - monitorFocusPriority(right.state);
+    if (priority !== 0) return priority;
+    const players = (right.players ?? -1) - (left.players ?? -1);
+    if (players !== 0) return players;
+    return (right.observedAt?.getTime() ?? 0) - (left.observedAt?.getTime() ?? 0);
+  })[0] ?? null;
   const activePlayers = liveWorlds.reduce((total, world) => total + (world.players ?? 0), 0);
   const atmosphere = getGreatHallAtmosphere();
   const clubGames = getClubGames();
-  const liveStreams = await getLiveStreamSummary();
   const canOpenCodex = await hasRole(storyReadRole);
   return (
     <div className="great-hall">

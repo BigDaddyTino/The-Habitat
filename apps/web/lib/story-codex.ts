@@ -27,7 +27,13 @@ import {
 import { canonPacketSchema } from "@/lib/story-meta-schemas";
 import { legacyNationTerminologySearchText, nationTerminologyText, nationTerminologyValue } from "@/lib/nation-terminology";
 
-const db = getPrismaClient();
+const db = new Proxy({} as ReturnType<typeof getPrismaClient>, {
+  get(_target, property) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, property, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
 
 /**
  * The Story Codex is unreleased plot for a game that has not shipped, so the

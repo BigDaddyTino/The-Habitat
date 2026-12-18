@@ -18,7 +18,6 @@ const display = Cormorant_Garamond({
 const sans = Manrope({
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700", "800"],
 });
 
 const mono = DM_Mono({

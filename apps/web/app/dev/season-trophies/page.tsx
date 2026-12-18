@@ -8,6 +8,7 @@ const previews = [
 ];
 
 export default async function SeasonTrophyPreviewPage() {
+  if (process.env.NODE_ENV === "production") notFound();
   const host = (await headers()).get("host")?.toLowerCase() ?? "";
   if (!(host.startsWith("localhost:") || host.startsWith("127.0.0.1:") || host.startsWith("[::1]:"))) notFound();
   return <section className="page-shell season-trophy-qa">

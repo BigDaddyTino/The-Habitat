@@ -167,7 +167,7 @@ async function writeToClipboard(text: string) {
 
 async function renderRecapCard(chapter: ChronicleChapter, viewer: ChronicleReplayViewer | null) {
   const personal = Boolean(viewer);
-  const background = await loadImage("/images/chronicle/chronicle-recap-card.png");
+  const background = await loadImage("/images/chronicle/chronicle-recap-card.webp");
   const canvas = document.createElement("canvas");
   canvas.width = 1600;
   canvas.height = 900;
