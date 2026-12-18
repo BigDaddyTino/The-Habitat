@@ -15,6 +15,7 @@ coverage/
 apps/agent/agent.config.json
 apps/agent/HabitatAgent.exe
 apps/agent/HabitatAgent.xml
+apps/agent/HabitatAgent.xml.previous
 apps/agent/logs/
 apps/agent/game-services.json
 apps/agent/game-services/
