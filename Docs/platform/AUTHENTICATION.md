@@ -9,6 +9,8 @@ Auth.js uses Discord with database sessions. An unknown Discord user is denied b
 - Their normalized email has an unexpired, unused invitation.
 - Their email exactly matches the temporary `BOOTSTRAP_ADMIN_EMAIL` setting.
 
+The Discord provider explicitly uses issuer `https://discord.com`, matching [Discord's discovery metadata](https://discord.com/.well-known/openid-configuration). Discord includes `iss` in OAuth authorization responses; without this setting Auth.js compares it to its placeholder `https://authjs.dev` and returns the sign-in page's configuration error. Issuer and PKCE validation remain enabled.
+
 Every active `USER` or `ADMIN` can create a standard `USER` invitation from the Members page. `VIEWER` accounts remain read-only and cannot issue email invitations or weekly invite codes. The invited email must be the exact email returned by Discord OAuth. Invitations expire after 14 days, can be reissued by another eligible member, and are recorded atomically with the invitation write in the audit log. Members cannot grant `ADMIN` access. An administrator can revoke a still-pending invitation; revoked invitations are excluded from every sign-in admission check and can later be deliberately reissued.
 
 Every active member also receives a distinct weekly invite code. Codes are generated from the member ID, the Monday-based `America/New_York` week, and the server-side auth secret; they rotate every Monday and are not stored as reusable plaintext secrets. A guest enters the current code before Discord OAuth. A valid code creates a signed, HTTP-only, 15-minute referral grant, but does not create an account or bypass Discord verification.

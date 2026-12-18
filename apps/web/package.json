@@ -40,6 +40,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@auth/core": "0.41.3",
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",

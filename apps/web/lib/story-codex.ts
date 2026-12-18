@@ -1,7 +1,7 @@
 import "@/lib/environment";
 import { systemInstanceFields } from "@/lib/story-world-connections";
 import { getPrismaClient } from "@habitat/db/client";
-import { clusterBoards, type AtlasArc, type AtlasCompanion, type AtlasEdge, type AtlasJoin, type AtlasNode, type CampaignAtlas } from "@/lib/campaign-atlas";
+import { ATLAS_THROUGHLINE, clusterBoards, type AtlasArc, type AtlasCompanion, type AtlasEdge, type AtlasJoin, type AtlasNode, type CampaignAtlas } from "@/lib/campaign-atlas";
 import {
   analyzeStoryGraph,
   canonicalStoryEntryRouteSlug,
@@ -1704,7 +1704,7 @@ export async function getCampaignAtlas(): Promise<CampaignAtlas> {
     db.storyNode.findMany({
       where: { arcId: { in: spineIds }, status: { in: workingStatuses } },
       select: {
-        id: true, key: true, kind: true, title: true, endingKind: true,
+        id: true, key: true, kind: true, title: true, endingKind: true, summary: true, body: true,
         arc: { select: { slug: true } },
         _count: { select: { lines: { where: { retiredAt: null } } } },
       },
@@ -1727,6 +1727,9 @@ export async function getCampaignAtlas(): Promise<CampaignAtlas> {
     id: row.id, key: row.key, kind: row.kind, title: row.title, arcSlug: row.arc.slug,
     endingKind: row.endingKind, lines: row._count.lines,
     entry: !hasIncoming.has(row.id), terminal: !hasOutgoing.has(row.id),
+    // The throughline is read off the card's own words, so the ribbon across
+    // the top of the map cannot drift from what the boards actually say.
+    carriesThread: ATLAS_THROUGHLINE.pattern.test(`${row.title}\n${row.summary ?? ""}\n${row.body ?? ""}`),
   }));
 
   // --- the joins ----------------------------------------------------------

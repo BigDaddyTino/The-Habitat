@@ -141,6 +141,8 @@ export type TradeGround = {
   name: string;
   /** One line of what the ground is. */
   note: string;
+  /** Existing Codex region assigned to this trade ground. */
+  regionSlug?: string;
   /** True when the ground has no written dossier yet — the seat waits. */
   unwritten?: boolean;
 };
@@ -154,7 +156,7 @@ export const tradeGrounds: TradeGround[] = [
   { slug: "the-dust-roads", name: "The Dust Roads", note: "The desert compacts' routes. Everything is freight here, including you.", unwritten: true },
   { slug: "the-free-islands", name: "The Free Islands", note: "League water. No charter reaches it, which is the whole point.", unwritten: true },
   { slug: "the-ocean", name: "The Ocean Lanes", note: "Crossed, not lived on — the ground Pilotage is waiting for." },
-  { slug: "the-far-shore", name: "The Far Shore", note: "Not yet written. The seat is drawn, the keeper unnamed, the door already owed.", unwritten: true },
+  { slug: "the-far-shore", name: "The Far Shore", regionSlug: "magic-torn-wasteland", note: "The Magic-Torn Wasteland's trade ground. Four seats are reserved; their keepers and regional specialties await writing." },
 ];
 
 /**
@@ -241,7 +243,7 @@ export const professions: Profession[] = [
       { ground: "port-arcadia", keeper: "Registrar Oduya", keeperSlug: "registrar-oduya", kind: "human", note: "A tall, grey-locked Igbo man who signs the harbour's medicine book and reads sponsors like invoices.", teaches: { name: "Dock lung", does: ["Cure the harbour's own disease — the wet-lung the clinics call chronic", "Cures it in 3 days; the clinics charge for years"] } },
       { ground: "bloomfall-reach", keeper: "the Ansel Sisters", keeperSlug: "the-ansel-sisters", kind: "bloommarked", note: "Two clinicians, one signature, one Bloommarked body that learned to be in two places. Nobody has ever met both, because there is no both.", teaches: { name: "Bloom debridement", does: ["Cut adaptive growth without waking it: mutation-driven wounds close clean", "−50% infection from Reach-born injuries"] } },
       { ground: "the-verdant-marsh", keeper: "Matron Ayida", keeperSlug: "matron-ayida", kind: "human", note: "Clan medicine — a broad, dark-skinned marshwoman who signs with a thumbprint and forgets nothing.", teaches: { name: "Marsh antivenin", does: ["Immunity to the marsh's whole venom table for 12 hours, from a field brew"] } },
-      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "The book already has a spine. Somebody will hold it.", teaches: { name: "— reserved", does: ["The far shore's medicine is not written yet, and the seat is kept open on purpose"] } },
+      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "The Wasteland's medicine book already has a spine. Somebody will hold it.", teaches: { name: "— reserved", does: ["The Magic-Torn Wasteland's regional medicine is not written yet; its teacher seat remains reserved"] } },
     ],
   },
   {
@@ -333,7 +335,7 @@ export const professions: Profession[] = [
       { ground: "port-arcadia", keeper: "Doctor Anaya Chandrasekar", keeperSlug: "doctor-anaya-chandrasekar", kind: "human", note: "Institute chair — a silver-braided South Asian woman, Aegis-funded, honest about neither.", teaches: { name: "Vault reagents", does: ["Access to pre-Drain stock under the old quarters — mixes at +20% potency"] } },
       { ground: "the-verdant-marsh", keeper: "Grandmother Sedge", keeperSlug: "grandmother-sedge", kind: "supernatural", note: "Never took the licence, and was mixing before there was an Institute to refuse. Whatever wears that shawl is older than the marsh's name for it. Students are sent to her anyway, quietly.", teaches: { name: "Nature-drawn base", does: ["Mixes from living stock instead of refined — half cost, and the ladder never notices them"] } },
       { ground: "the-high-holdfasts", keeper: "Powder Warden Tsering", keeperSlug: "powder-warden-tsering", kind: "human", note: "A wind-burned Himalayan-featured woman who keeps the mountains' munitions book and a personal grudge against imprecision.", teaches: { name: "Cold synthesis", does: ["Mixing at altitude and frost without loss — no heat source, full yield"] } },
-      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "Whatever the far shore burns for fuel, somebody there mixes with it.", teaches: { name: "— reserved", does: ["The far shore's shelf is not written yet; the seat holds its place"] } },
+      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "Whatever the Magic-Torn Wasteland burns for fuel, somebody there mixes with it.", teaches: { name: "— reserved", does: ["The Wasteland's regional synthesis is not written yet; its teacher seat remains reserved"] } },
     ],
   },
   {
@@ -425,7 +427,7 @@ export const professions: Profession[] = [
       { ground: "port-arcadia", keeper: "Harbourmaster Teuila Wren", keeperSlug: "harbourmaster-teuila-wren", kind: "human", note: "A big, laughing Pacific-islander woman — Pearl's dockside ledger walks and talks, and nothing crosses the quay unsigned.", teaches: { name: "Bonded warehouse", does: ["Stores held in the harbour's bond survive theft, fire and seizure — on paper, and paper wins"] } },
       { ground: "the-dust-roads", keeper: "Caravan-Mother Ilyas", keeperSlug: "caravan-mother-ilyas", kind: "human", note: "A hawk-faced desert matriarch in indigo veils. Runs the compacts' longest route; has buried three partners and zero cargoes.", teaches: { name: "Dead reckoning freight", does: ["Route a convoy across unmapped ground with zero loss — the desert signs your book itself"] } },
       { ground: "the-free-islands", keeper: "the Ledger of Brine", keeperSlug: "the-ledger-of-brine", kind: "echo", note: "An Echo in a hull-mounted Forge Core — the League's count-house is a ship, and its accountant is a light that has never once been wrong about a debt. The ship moves; the debts do not.", teaches: { name: "Grey manifest", does: ["Move cargo no charter would touch, clean at both ends", "The League's price is that you never ask theirs"] } },
-      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "Every shore has a quartermaster. This one is not written yet.", teaches: { name: "— reserved", does: ["The far shore's supply lines wait for their writer"] } },
+      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "The Magic-Torn Wasteland's quartermaster is not written yet.", teaches: { name: "— reserved", does: ["The Wasteland's regional supply methods await writing; its teacher seat remains reserved"] } },
     ],
   },
   {
@@ -515,7 +517,7 @@ export const professions: Profession[] = [
       { ground: "bloomfall-reach", keeper: "Quotamaster Jexa Hale", keeperSlug: "quotamaster-jexa-hale", kind: "chartered", note: "Purpose-built for counting — Aegis's Reach office in one person, serial number filed before her name. Counts what the Reach grows back and pretends not to notice it growing.", teaches: { name: "Bloom harvest", does: ["Take adaptive stock live and stable — the Reach's variants, worth 5× ordinary take"] } },
       { ground: "the-dust-roads", keeper: "the Seam Witch", keeperSlug: "the-seam-witch", kind: "beast", note: "A blind burrower older than the compacts — a beast the size of a wagon that surfaces where water and ore run. The caravans follow her casts, sign their books at her spoil-heaps, and pay her in carrion and silence.", teaches: { name: "Dry farming", does: ["Yield off ground the maps call dead — the desert's own agriculture"] } },
       { ground: "the-high-holdfasts", keeper: "Delver Ossian Krail", keeperSlug: "delver-ossian-krail", kind: "human", note: "The Forgemistress's brother — pale, quiet, half his hair gone to rockdust. Digs where the mountain permits and not one span further.", teaches: { name: "Deep-rock reading", does: ["Know a shaft's collapse risk exactly before entering — cave-ins stop being surprises"] } },
-      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "Whatever the far shore grows or hides, somebody there works it.", teaches: { name: "— reserved", does: ["The far shore's ground waits for its writer"] } },
+      { ground: "the-far-shore", keeper: "— seat drawn, keeper unnamed", note: "Whatever the Magic-Torn Wasteland grows or hides, somebody there works it.", teaches: { name: "— reserved", does: ["The Wasteland's regional harvesting awaits writing; its teacher seat remains reserved"] } },
     ],
   },
   {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, GitMerge, Layers, Lightbulb, MapPinned, TriangleAlert, UsersRound } from "lucide-react";
 import { requireRole } from "@/lib/authorization";
 import { getCampaignAtlas, getCanonNavigator, getStoryCursor, storyReadRole } from "@/lib/story-codex";
-import { atlasHealth, interactionCounts } from "@/lib/campaign-atlas";
+import { atlasHealth, foldFlavourChoices, interactionCounts, openEndings, throughline } from "@/lib/campaign-atlas";
 import { storyArcCategoryLabels } from "@habitat/shared";
 import { StoryLiveSync } from "@/components/story-live-sync";
 import { CanonNavigator } from "@/components/canon-navigator";
@@ -38,6 +38,9 @@ export default async function CampaignMapPage() {
   const [atlas, nav, cursor] = await Promise.all([getCampaignAtlas(), getCanonNavigator(), getStoryCursor()]);
   const health = atlasHealth(atlas);
   const play = interactionCounts(atlas);
+  const folded = foldFlavourChoices(atlas).folded;
+  const silent = throughline(atlas).filter((beat) => beat.cards === 0);
+  const open = openEndings(atlas);
   const lastSave = relativeTime(Number(cursor.split(":")[0]));
   const titleOf = (slug: string) => [...atlas.spine, ...atlas.side].find((arc) => arc.slug === slug)?.title ?? slug;
 
@@ -49,10 +52,13 @@ export default async function CampaignMapPage() {
         <p className="eyebrow"><MapPinned aria-hidden="true" size={12} /> Martino · the campaign, scene by scene</p>
         <h1>One map, first quest to last</h1>
         <p>
-          Every card of the main campaign on a single canvas, in the order it is played, with every branch
-          inside each chapter and every board, contract and companion chain that spiders off it. Nothing here
-          is drawn by hand: the lines come from the same endings, flags and conditions the game export reads,
-          so this map and the boards cannot disagree. <b>It also shows what is missing.</b>
+          Every card of the main campaign on a single canvas, read like a book: chapters left to right, cards
+          top to bottom in the order they are played, a branch under the choice that opens it. Two chapters that
+          are one road or the other share a number under an either/or bracket. A choice whose every answer lands
+          on the same card is folded into the card before it. Nothing here is drawn by hand: the lines come from
+          the same endings, flags and conditions the game export reads, so this map and the boards cannot disagree.
+          <b> Gaps are drawn as boxes</b> — an empty chapter after the last ending, and every board waiting for one
+          hung underneath it — and the ribbon across the top says where the hunt for Tino stands in each chapter.
         </p>
         <p className="atlas-crosslink">
           <Link href="/codex/stories/campaign"><Layers aria-hidden="true" size={13} /> The chapter view</Link>
@@ -80,8 +86,11 @@ export default async function CampaignMapPage() {
             <div><b>{health.flagJoins}</b><span>flag joins</span></div>
             <div><b>{health.sideBoards}</b><span>boards off it</span></div>
             <div><b>{health.companions}</b><span>companion chains</span></div>
+            <div><b>{folded}</b><span>choices folded</span></div>
             <div className={health.gaps > 0 ? "is-gap" : undefined}><b>{health.gaps}</b><span>unwired chapters</span></div>
             <div className={health.danglingEndings > 0 ? "is-gap" : undefined}><b>{health.danglingEndings}</b><span>endings that stop</span></div>
+            <div className={open.length > 0 ? "is-gap" : undefined}><b>{open.length}</b><span>endings with no next chapter</span></div>
+            <div className={silent.length > 0 ? "is-gap" : undefined}><b>{silent.length}</b><span>chapters where the Tino thread goes silent</span></div>
             <div className={health.orphans > 0 ? "is-gap" : undefined}><b>{health.orphans}</b><span>boards nothing reaches</span></div>
           </div>
 

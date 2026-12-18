@@ -2,9 +2,9 @@ import { cache } from "react";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { getPrismaClient } from "@habitat/db/client";
 import NextAuth from "next-auth";
-import Discord from "next-auth/providers/discord";
 import { cookies } from "next/headers";
 import "@/lib/environment";
+import { habitatDiscordProvider } from "@/lib/discord-provider";
 import type { HabitatRole } from "@/lib/permissions";
 import { hasRequiredRole } from "@/lib/permissions";
 import { publicOrigin } from "@/lib/public-url";
@@ -66,7 +66,7 @@ const nextAuth = NextAuth({
   pages: { signIn: "/sign-in", error: "/sign-in" },
   providers: isDiscordConfigured
     ? [
-        Discord({
+        habitatDiscordProvider({
           clientId: process.env.AUTH_DISCORD_ID,
           clientSecret: process.env.AUTH_DISCORD_SECRET,
           profile(profile) {

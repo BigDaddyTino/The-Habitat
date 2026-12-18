@@ -39,6 +39,17 @@ export type AtlasNode = {
   entry: boolean;
   /** Nothing leads out of here inside this arc. */
   terminal: boolean;
+  /**
+   * The card names the campaign's throughline (see `ATLAS_THROUGHLINE`) in
+   * its title, summary or body. Read off the text, never tagged by hand.
+   */
+  carriesThread: boolean;
+  /**
+   * Set by `foldFlavourChoices`: a choice whose every answer lands on the same
+   * next card, folded into the card it left from. The choice still exists on
+   * the board; the map just stops drawing it as a fork that is not one.
+   */
+  folded?: { nodeId: string; title: string; answers: string[] };
 };
 
 export type AtlasEdge = {
@@ -176,10 +187,126 @@ export function longestPathDepth(ids: readonly string[], links: readonly { from:
   return depth;
 }
 
-/** Where a chapter's lane starts and how wide it turned out. */
-export type Lane = { arcSlug: string; x: number; width: number; rows: number };
+/**
+ * Where a lane starts and how wide it turned out. A `chapter` lane holds a
+ * written mainline arc. A `gap` lane is an empty dashed box after a chapter
+ * whose endings lead nowhere: the next chapter, not written. A `planned` lane
+ * is an approved thread that is not a board yet — the campaign's forward edge,
+ * drawn in its place instead of listed under the map.
+ */
+export type Lane = { arcSlug: string; kind: "chapter" | "gap" | "planned"; x: number; width: number; rows: number; title: string; label: string };
 
-export type SpineLayout = { placed: Map<string, Placed>; lanes: Lane[]; width: number; rows: number };
+/**
+ * Chapters that are alternatives, not a sequence: two arcs handed off from the
+ * same parent chapter, neither of which leads to the other. Kestrel and the
+ * Evacuation are both "chapter 2"; a reader going left to right must not play
+ * the island falling twice.
+ */
+export type LaneGroup = { arcSlugs: string[]; x: number; width: number };
+
+export type SpineLayout = { placed: Map<string, Placed>; lanes: Lane[]; groups: LaneGroup[]; width: number; rows: number };
+
+/**
+ * The order a player meets the cards: depth first from the chapter's first
+ * card, taking the options in the order they were written, so a branch's
+ * cards follow the choice that opens it rather than sitting wherever the
+ * database returned them. Cards nothing leads to come last, so a card that is
+ * on the board but not wired into it is visible as such.
+ */
+export function playOrder(nodes: readonly Pick<AtlasNode, "id" | "entry">[], edges: readonly Pick<AtlasEdge, "from" | "to">[]): Map<string, number> {
+  const out = new Map<string, string[]>();
+  for (const edge of edges) out.set(edge.from, [...(out.get(edge.from) ?? []), edge.to]);
+  const order = new Map<string, number>();
+  // A choice's options are numbered together before any of them is followed,
+  // so the three answers to one question read 27, 28, 29 and not 27, 34, 35.
+  const visit = (id: string) => {
+    if (!order.has(id)) order.set(id, order.size);
+    const children = (out.get(id) ?? []).filter((next) => !order.has(next));
+    for (const next of children) order.set(next, order.size);
+    for (const next of children) visit(next);
+  };
+  // Entries that lead somewhere first; an isolated card is not where a
+  // chapter starts, whatever the database says about when it was written.
+  const entries = nodes.filter((node) => node.entry);
+  for (const node of entries.filter((entry) => (out.get(entry.id) ?? []).length > 0)) visit(node.id);
+  for (const node of entries) visit(node.id);
+  for (const node of nodes) visit(node.id);
+  return order;
+}
+
+/** A card with no edge in or out: on the board, not in the story. */
+export function isUnlinked(node: Pick<AtlasNode, "entry" | "terminal">): boolean {
+  return node.entry && node.terminal;
+}
+
+/**
+ * Sibling chapters: the targets of two or more handoffs out of the same
+ * chapter, when neither hands off to the other.
+ */
+export function alternativeGroups(spine: readonly Pick<AtlasArc, "slug">[], joins: readonly AtlasJoin[]): string[][] {
+  const spineSlugs = new Set(spine.map((arc) => arc.slug));
+  const handoffs = joins.filter((join) => join.kind === "handoff" && spineSlugs.has(join.fromArc) && spineSlugs.has(join.toArc));
+  const byParent = new Map<string, Set<string>>();
+  for (const join of handoffs) byParent.set(join.fromArc, (byParent.get(join.fromArc) ?? new Set<string>()).add(join.toArc));
+  const groups: string[][] = [];
+  const grouped = new Set<string>();
+  for (const targets of byParent.values()) {
+    const members = spine.map((arc) => arc.slug).filter((slug) => targets.has(slug) && !grouped.has(slug));
+    const independent = members.filter((slug) => !handoffs.some((join) => members.includes(join.fromArc) && join.toArc === slug));
+    if (independent.length < 2) continue;
+    for (const slug of independent) grouped.add(slug);
+    groups.push(independent);
+  }
+  return groups;
+}
+
+/**
+ * "Chapter 3", or "Chapter 2A" / "Chapter 2B" for alternatives — so the two
+ * roads off the island share a number instead of pretending to be a sequence.
+ */
+export function chapterLabels(spine: readonly Pick<AtlasArc, "slug">[], groups: readonly string[][]): Map<string, string> {
+  const labels = new Map<string, string>();
+  let number = 0;
+  for (const arc of spine) {
+    if (labels.has(arc.slug)) continue;
+    const group = groups.find((members) => members.includes(arc.slug));
+    number += 1;
+    if (!group) { labels.set(arc.slug, `Chapter ${number}`); continue; }
+    group.forEach((slug, index) => labels.set(slug, `Chapter ${number}${String.fromCharCode(65 + index)}`));
+  }
+  return labels;
+}
+
+/**
+ * Endings in the last written chapter that lead nowhere: the campaign's open
+ * end. Not an error the way a dangling ending mid-campaign is, but the map
+ * draws an empty chapter after them rather than simply stopping.
+ */
+export function openEndings(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "joins">): AtlasNode[] {
+  const last = atlas.spine[atlas.spine.length - 1]?.slug;
+  if (!last) return [];
+  const leaves = new Set(atlas.joins.filter((join) => join.kind !== "implied" && join.fromNode).map((join) => join.fromNode as string));
+  return atlas.nodes.filter((node) => node.arcSlug === last && node.kind === "ENDING" && !leaves.has(node.id));
+}
+
+/**
+ * The frontier when the last chapter's endings are all spent: a board the
+ * mainline hands off to that hands off to nothing further.
+ *
+ * Without this the map goes quiet at exactly the wrong moment. The Fuse at
+ * Heartland ends by handing the player to the Sill board, whose own ending is
+ * the five unwritten countries — so every mainline ending is "answered", every
+ * gap count reads zero, and the largest hole in the game becomes invisible.
+ * A campaign map that stops drawing the frontier the moment somebody wires one
+ * more board to it is worse than no map.
+ */
+export function frontierBoards(atlas: Pick<CampaignAtlas, "spine" | "joins"> & Partial<Pick<CampaignAtlas, "side">>): AtlasArc[] {
+  const last = atlas.spine[atlas.spine.length - 1]?.slug;
+  if (!last) return [];
+  const handoffs = atlas.joins.filter((join) => join.kind === "handoff");
+  const reached = new Set(handoffs.filter((join) => join.fromArc === last).map((join) => join.toArc));
+  return (atlas.side ?? []).filter((arc) => reached.has(arc.slug) && !handoffs.some((join) => join.fromArc === arc.slug));
+}
 
 /**
  * Places every mainline card: one lane per chapter, left to right in campaign
@@ -195,7 +322,7 @@ export type SpineLayout = { placed: Map<string, Placed>; lanes: Lane[]; width: n
  * A lane is as wide as its widest row, so a chapter that branches four ways
  * gets the room and a linear one does not waste it.
  */
-export function layoutSpine(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edges" | "joins">): SpineLayout {
+export function layoutSpine(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edges" | "joins"> & Partial<Pick<CampaignAtlas, "planned" | "side">>): SpineLayout {
   const byArc = new Map<string, AtlasNode[]>();
   for (const node of atlas.nodes) byArc.set(node.arcSlug, [...(byArc.get(node.arcSlug) ?? []), node]);
   const edgesByArc = new Map<string, { from: string; to: string }[]>();
@@ -208,15 +335,18 @@ export function layoutSpine(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edge
 
   const placed = new Map<string, Placed>();
   const lanes: Lane[] = [];
+  const labels = chapterLabels(atlas.spine, alternativeGroups(atlas.spine, atlas.joins));
   let cursor = 0;
 
   for (const arc of atlas.spine) {
     const members = byArc.get(arc.slug) ?? [];
+    const label = labels.get(arc.slug) ?? "Chapter";
     if (members.length === 0) {
-      lanes.push({ arcSlug: arc.slug, x: cursor, width: ATLAS_COL, rows: 0 });
+      lanes.push({ arcSlug: arc.slug, kind: "chapter", x: cursor, width: ATLAS_COL, rows: 0, title: arc.title, label });
       cursor += ATLAS_COL + ATLAS_LANE_GAP;
       continue;
     }
+    const order = playOrder(members, edgesByArc.get(arc.slug) ?? []);
     const depth = longestPathDepth(members.map((node) => node.id), edgesByArc.get(arc.slug) ?? []);
     const rows = new Map<number, AtlasNode[]>();
     for (const node of members) {
@@ -228,7 +358,9 @@ export function layoutSpine(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edge
     const laneWidth = widest * ATLAS_COL;
 
     for (const [row, cards] of rows) {
-      cards.sort((left, right) => left.title.localeCompare(right.title));
+      // Play order across a row, so a branch's cards sit under the option
+      // that opens it and the eye reads left to right the way the player does.
+      cards.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0));
       cards.forEach((node, index) => {
         // Centred inside the lane, so a wide row and a single card below it
         // still read as one column of story rather than a ragged edge.
@@ -236,13 +368,123 @@ export function layoutSpine(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edge
         placed.set(node.id, { x: cursor + laneWidth / 2 + offset, y: row * ATLAS_ROW });
       });
     }
-    lanes.push({ arcSlug: arc.slug, x: cursor, width: laneWidth, rows: rows.size });
+    lanes.push({ arcSlug: arc.slug, kind: "chapter", x: cursor, width: laneWidth, rows: rows.size, title: arc.title, label });
     cursor += laneWidth + ATLAS_LANE_GAP;
   }
 
+  // The open end: an empty chapter after the last one, when its endings lead
+  // nowhere. Then the approved threads, each in its own dashed lane, so the
+  // campaign's forward edge is on the map and not only under it.
+  const open = openEndings(atlas);
+  const frontier = frontierBoards(atlas);
+  const last = atlas.spine[atlas.spine.length - 1];
+  if (last && (open.length > 0 || frontier.length > 0)) {
+    // Named for whatever the road actually ends on — the last chapter when its
+    // own endings stop, or the board it handed the player to when they do not.
+    const after = frontier[0]?.title ?? last.title;
+    lanes.push({ arcSlug: `gap:${last.slug}`, kind: "gap", x: cursor, width: ATLAS_COL, rows: 0, title: "Not written yet", label: `After ${after}` });
+    cursor += ATLAS_COL + ATLAS_LANE_GAP;
+  }
+  for (const thread of atlas.planned ?? []) {
+    lanes.push({ arcSlug: `planned:${thread.slug}`, kind: "planned", x: cursor, width: ATLAS_COL, rows: 0, title: thread.title, label: "Approved thread · no board yet" });
+    cursor += ATLAS_COL + ATLAS_LANE_GAP;
+  }
+
+  const groups: LaneGroup[] = alternativeGroups(atlas.spine, atlas.joins).map((members) => {
+    const own = lanes.filter((lane) => members.includes(lane.arcSlug));
+    const x = Math.min(...own.map((lane) => lane.x));
+    const right = Math.max(...own.map((lane) => lane.x + lane.width));
+    return { arcSlugs: members, x, width: right - x };
+  });
+
   let deepest = 0;
   for (const spot of placed.values()) deepest = Math.max(deepest, spot.y);
-  return { placed, lanes, width: Math.max(0, cursor - ATLAS_LANE_GAP), rows: Math.round(deepest / ATLAS_ROW) + 1 };
+  return { placed, lanes, groups, width: Math.max(0, cursor - ATLAS_LANE_GAP), rows: Math.round(deepest / ATLAS_ROW) + 1 };
+}
+
+// ------------------------------------------------------- the throughline
+
+/**
+ * The one thread the whole campaign is about. Matched against card text so
+ * the ribbon across the top of the map is read off the boards, not tagged;
+ * a chapter with no card that names him is shown going silent.
+ */
+export const ATLAS_THROUGHLINE = { label: "Where's Tino", pattern: /\btino\b/i };
+
+export type ThreadBeat = { arcSlug: string; cards: number; last: { nodeId: string; title: string } | null };
+
+/** Per chapter: how many cards carry the throughline, and the last of them in play order. */
+export function throughline(atlas: Pick<CampaignAtlas, "spine" | "nodes" | "edges">): ThreadBeat[] {
+  return atlas.spine.map((arc) => {
+    const members = atlas.nodes.filter((node) => node.arcSlug === arc.slug);
+    const ids = new Set(members.map((node) => node.id));
+    const order = playOrder(members, atlas.edges.filter((edge) => ids.has(edge.from)));
+    const carrying = members.filter((node) => node.carriesThread).sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0));
+    const last = carrying[carrying.length - 1];
+    return { arcSlug: arc.slug, cards: carrying.length, last: last ? { nodeId: last.id, title: last.title } : null };
+  });
+}
+
+// --------------------------------------------------- flavour choices, folded
+
+/**
+ * A choice whose every answer lands on the same next card is flavour: the
+ * player picks, the pick is remembered, the road does not fork. Drawn as a
+ * fan that re-merges it looks like a branch and is not one — ten of them and
+ * the map looks like it branches far more than the story does. So when such
+ * a choice has exactly one plain way in, it is folded into the card it left
+ * from: that card gains "3 answers · all continue" and the choice card is not
+ * drawn. Nothing on the board changes; the card count the page states is the
+ * board's, and the fold is reported separately.
+ */
+export function foldFlavourChoices(atlas: CampaignAtlas): { atlas: CampaignAtlas; folded: number } {
+  const outgoing = new Map<string, AtlasEdge[]>();
+  const incoming = new Map<string, AtlasEdge[]>();
+  for (const edge of atlas.edges) {
+    outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
+    incoming.set(edge.to, [...(incoming.get(edge.to) ?? []), edge]);
+  }
+  const byId = new Map(atlas.nodes.map((node) => [node.id, node]));
+  const remap = new Map<string, string>();
+  const foldedInto = new Map<string, NonNullable<AtlasNode["folded"]>>();
+  for (const choice of atlas.nodes) {
+    if (choice.kind !== "CHOICE") continue;
+    const outs = outgoing.get(choice.id) ?? [];
+    if (outs.length < 2 || outs.some((edge) => edge.condition) || new Set(outs.map((edge) => edge.to)).size !== 1) continue;
+    const ins = incoming.get(choice.id) ?? [];
+    if (ins.length !== 1) continue;
+    const way = ins[0]!;
+    const parent = byId.get(way.from);
+    if (!parent || parent.kind === "ENDING" || parent.kind === "CHOICE" || way.label || way.condition || (outgoing.get(parent.id) ?? []).length !== 1 || foldedInto.has(parent.id) || remap.has(parent.id)) continue;
+    remap.set(choice.id, parent.id);
+    foldedInto.set(parent.id, { nodeId: choice.id, title: choice.title, answers: outs.map((edge) => edge.label ?? "").filter(Boolean) });
+  }
+  if (remap.size === 0) return { atlas, folded: 0 };
+
+  const target = (id: string) => remap.get(id) ?? id;
+  const nodes = atlas.nodes
+    .filter((node) => !remap.has(node.id))
+    .map((node) => (foldedInto.has(node.id) ? { ...node, folded: foldedInto.get(node.id) } : node));
+  const edges: AtlasEdge[] = [];
+  const seenEdge = new Set<string>();
+  for (const edge of atlas.edges) {
+    // The way into a folded choice disappears; its answers become one edge
+    // out of the parent, labelled with how many there were.
+    if (remap.has(edge.to)) continue;
+    const from = target(edge.from);
+    if (remap.has(edge.from)) {
+      const key = `${from}>${edge.to}`;
+      if (seenEdge.has(key)) continue;
+      seenEdge.add(key);
+      const fold = foldedInto.get(from)!;
+      edges.push({ id: `fold:${edge.from}`, from, to: edge.to, label: `${fold.answers.length} answers · all continue`, condition: null });
+      continue;
+    }
+    edges.push(edge);
+  }
+  const joins = atlas.joins.map((join) => ({ ...join, fromNode: join.fromNode ? target(join.fromNode) : null, toNode: join.toNode ? target(join.toNode) : null }));
+  const companions = atlas.companions.map((companion) => ({ ...companion, atNode: target(companion.atNode) }));
+  return { atlas: { ...atlas, nodes, edges, joins, companions }, folded: remap.size };
 }
 
 /**

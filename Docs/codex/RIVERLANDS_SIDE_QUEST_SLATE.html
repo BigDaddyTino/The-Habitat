@@ -1,0 +1,545 @@
+<title>Five Gates, Sixteen Deposits</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..800,50&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#E9EFEA; --panel:#F6F8F5; --ink:#15221C; --muted:#4E5E56; --line:#C5D0C8;
+  --brass:#8F6A22; --gold:#C9A24E; --tannin:#7A2E2A; --moss:#3F6B4C; --water:#2E5E6E;
+  --tint:rgba(143,106,34,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F1714; --panel:#17221D; --ink:#E6EBE6; --muted:#9FB0A6; --line:#2C3A33;
+    --brass:#C9A24E; --gold:#E2C378; --tannin:#D2716B; --moss:#8FC49E; --water:#7FB4C6;
+    --tint:rgba(201,162,78,.10);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F1714; --panel:#17221D; --ink:#E6EBE6; --muted:#9FB0A6; --line:#2C3A33;
+  --brass:#C9A24E; --gold:#E2C378; --tannin:#D2716B; --moss:#8FC49E; --water:#7FB4C6;
+  --tint:rgba(201,162,78,.10);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Source Serif 4","Iowan Old Style",Georgia,serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-block:40px 80px;padding-inline:24px}
+h1,h2,h3{font-family:Fraunces,"Iowan Old Style",Georgia,serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,6vw,64px);font-weight:600;line-height:1.02;letter-spacing:-.01em;font-variation-settings:"SOFT" 50}
+h2{font-size:30px;font-weight:600;line-height:1.1}
+h3{font-size:22px;font-weight:600;line-height:1.15}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+p{margin:0}
+.lede{font-size:20px;max-width:64ch;color:var(--ink)}
+.muted{color:var(--muted)}
+a{color:var(--water)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+
+header{display:grid;gap:22px;padding-bottom:36px;border-bottom:1px solid var(--line)}
+.stamp{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline}
+.ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid var(--line);background:var(--panel)}
+.ledger>div{padding:14px 16px;border-right:1px solid var(--line)}
+.ledger>div:last-child{border-right:0}
+.ledger .n{font-family:Fraunces,serif;font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.ledger .n.warn{color:var(--tannin)}
+.ledger .l{font-size:13px;color:var(--muted);margin-top:6px}
+
+section{padding-block:40px;border-bottom:1px solid var(--line)}
+.sec-head{display:grid;gap:8px;margin-bottom:24px}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.laws{display:grid;gap:14px;border-left:3px solid var(--brass);padding-left:18px}
+.laws b{font-weight:600}
+.thesis{font-family:Fraunces,serif;font-size:26px;font-weight:500;line-height:1.25;color:var(--ink);border-top:3px solid var(--brass);padding-top:14px}
+
+figure{margin:0;background:var(--panel);border:1px solid var(--line);padding:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:13px;color:var(--muted);padding:8px 6px 2px}
+
+.ground{margin-top:36px}
+.ground-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin-bottom:6px}
+.ground-head .mono{color:var(--muted)}
+.ground p.note{max-width:70ch;color:var(--muted);margin-bottom:18px}
+.quests{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:820px){.quests{grid-template-columns:1fr}}
+.q{background:var(--panel);border:1px solid var(--line);padding:18px 20px 20px;display:grid;gap:12px;align-content:start;position:relative}
+.q.wave{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.q .top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.q .cat{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border:1px solid var(--line);color:var(--muted)}
+.q .cat.side{color:var(--water);border-color:var(--water)}
+.q .cat.contract{color:var(--brass);border-color:var(--brass)}
+.q .cat.faction{color:var(--moss);border-color:var(--moss)}
+.q .cat.event{color:var(--tannin);border-color:var(--tannin)}
+.q .cat.incursion{color:var(--ink);border-color:var(--ink)}
+.q .where{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+.q .hook{font-style:italic;font-size:17px}
+.q dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;font-size:15px}
+.q dt{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);padding-top:3px}
+.q dd{margin:0}
+.q .flag{font-family:"IBM Plex Mono",monospace;font-size:13px;background:var(--tint);padding:1px 6px}
+.q .wavetag{position:absolute;top:-10px;right:14px;background:var(--brass);color:var(--ground);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px}
+
+.reserved{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.slot{border:1px dashed var(--line);padding:16px 18px;display:grid;gap:8px;align-content:start}
+.slot h3{font-size:19px}
+.slot p{font-size:15px;color:var(--muted)}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);font-weight:500}
+td.mono2{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.scroll{overflow-x:auto}
+
+.forks{display:grid;gap:16px}
+.fork{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+.fork .k{font-family:Fraunces,serif;font-size:30px;font-weight:600;color:var(--brass);line-height:1}
+.fork p{max-width:70ch}
+footer{padding-top:28px;font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="stamp">
+    <span class="mono">Riverlands · side content slate</span>
+    <span class="mono" style="color:var(--muted)">2026-09-14 · approved same day · all sixteen boards landed in the codex, first six voiced</span>
+  </div>
+  <h1>Five Gates, Sixteen Deposits</h1>
+  <p class="lede">The Riverlands has fifty canon places, eleven people, seven animals and one thread, and not a single quest board. This is the slate to fix that: sixteen side boards and four reserved slots, built so every one of them is a deposit the Heartland arc can withdraw later.</p>
+  <div class="ledger">
+    <div><div class="n">50</div><div class="l">canon places (city, 5 legs, 5 forts, 15 towns, 7 villages, 12 outposts, 3 charters, Weir, Outfall)</div></div>
+    <div><div class="n">11</div><div class="l">named people, 10 of them still PROPOSED with no scene</div></div>
+    <div><div class="n warn">0</div><div class="l">quest boards picked up anywhere in the region (the Pale Mother bounty stands at Bonefire Picket but belongs to the Rift)</div></div>
+    <div><div class="n">16 + 4</div><div class="l">boards proposed here, plus four slots held open on purpose</div></div>
+  </div>
+</header>
+
+<section>
+  <div class="two">
+    <div>
+      <p class="mono" style="margin-bottom:10px">The strategy</p>
+      <p class="thesis">Every side quest is a deposit. The Heartland arc withdraws it.</p>
+      <p style="margin-top:16px;max-width:64ch">The campaign ends with the player passing ruling on the Commander's death and then choosing a gate faction, or founding something new with the Watch. That choice only has weight if the player already has history with the five wharves. So the slate is shaped as a bank: sixteen boards, each one setting a flag that a later stop on the detective tour can read back. Walk the wharves for Wade before he dies, and the tour remembers. Keep the well-truce at Honest Well, and the Nomad stop opens differently. Hold Deadhaul for the Holdfasts, and Kolm has already decided about you. The arc is not written yet, so nothing here spends it. It only fills the drawers the arc will open.</p>
+      <p style="margin-top:14px;max-width:64ch">Second job: each board is a miniature of one Nation verb. The tour teaches storefronts, defenses, the gray economy, diplomacy, intel, armies and the Forge one stop at a time. These quests let the player touch each of those before the tutorial names them, which is what makes a tutorial feel like recognition instead of instruction.</p>
+    </div>
+    <div class="laws">
+      <p class="mono" style="color:var(--brass)">Four laws, all already canon</p>
+      <p><b>The fuse stays cold.</b> Wade alive on every board, the statue commissioned and shrouded, the Standstill unbroken, no gate ever closed. No accident, no crane, no rope. Nothing here foreshadows.</p>
+      <p><b>Glimpses stay glimpses.</b> Deadhaul's cars, Anvil Watch's two columns, the Bonefire third column, Farflicker's rhymes, Last Mooring's unlogged hull, the Weir bottom, Aster's one silence. A quest may stand next to any of these. It never opens one.</p>
+      <p><b>The Hold is the player's rule only.</b> NPCs whose reserve runs short stay held on the ground, Echo lit, body in the open. Two boards here are built directly on that.</p>
+      <p><b>Standard shapes.</b> Board notice, dying stranger, tavern rumour. Six to twelve cards, one real decision, two or three endings, flags set here and checked somewhere real. Same grammar as the Hollow Wing and the Pale Mother.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">Where the boards hang</p>
+    <h2>Safe centre, wild arms</h2>
+    <p class="muted" style="max-width:70ch">Three at the hub, one on the floodplain, then two or three per leg, ramping toward each leg's biome the way the danger does. Category mix is deliberate: the money leg gets investigations, the mountain gets a defence and a weather event, the relic leg gets the dead, the caravan leg gets custom and law, the held river gets instruments and secrets.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 1000 420" role="img" aria-label="Schematic of Heartland and its five gate legs with quest counts">
+      <defs><style>
+        .lg{stroke:var(--line);stroke-width:2;fill:none}
+        .t{font-family:"IBM Plex Mono",monospace;font-size:12px;fill:var(--muted);letter-spacing:.06em}
+        .n{font-family:Fraunces,serif;font-size:18px;font-weight:600;fill:var(--ink)}
+        .c{fill:var(--panel);stroke:var(--brass);stroke-width:2}
+        .h{fill:var(--brass)}
+      </style></defs>
+      <line x1="500" y1="210" x2="130" y2="360" class="lg"/>
+      <line x1="500" y1="210" x2="230" y2="60" class="lg"/>
+      <line x1="500" y1="210" x2="770" y2="60" class="lg"/>
+      <line x1="500" y1="210" x2="560" y2="390" class="lg"/>
+      <line x1="500" y1="210" x2="880" y2="300" class="lg"/>
+      <line x1="500" y1="210" x2="900" y2="180" class="lg" stroke-dasharray="6 6"/>
+      <circle cx="500" cy="210" r="46" class="c"/>
+      <circle cx="500" cy="210" r="6" class="h"/>
+      <text x="500" y="182" text-anchor="middle" class="n">Heartland</text>
+      <text x="500" y="256" text-anchor="middle" class="t">3 BOARDS + FLOODPLAIN 1</text>
+      <g><circle cx="130" cy="360" r="8" class="h"/><text x="130" y="392" text-anchor="middle" class="n">Arcadia Gate</text><text x="130" y="410" text-anchor="middle" class="t">AEGIS · 4 BOARDS</text></g>
+      <g><circle cx="230" cy="60" r="8" class="h"/><text x="230" y="42" text-anchor="middle" class="n">Cliffgate</text><text x="230" y="24" text-anchor="middle" class="t">HOLDFASTS · 2 BOARDS</text></g>
+      <g><circle cx="770" cy="60" r="8" class="h"/><text x="770" y="42" text-anchor="middle" class="n">Riftgate</text><text x="770" y="24" text-anchor="middle" class="t">BONE MARKET · 2 BOARDS</text></g>
+      <g><circle cx="560" cy="390" r="8" class="h"/><text x="560" y="412" text-anchor="middle" class="n">Sandgate</text><text x="640" y="412" class="t">NOMADS · 2 BOARDS</text></g>
+      <g><circle cx="880" cy="300" r="8" class="h"/><text x="880" y="330" text-anchor="middle" class="n">Stormgate</text><text x="880" y="348" text-anchor="middle" class="t">MERIDIAN · 2 BOARDS</text></g>
+      <g><circle cx="900" cy="180" r="6" fill="none" stroke="var(--muted)" stroke-width="2"/><text x="905" y="164" text-anchor="middle" class="t">THE OUTFALL · 1 SLOT</text></g>
+    </svg>
+    <figcaption>Legs run to their biomes: southwest to the Peninsula, up the falls to Grand Lake, northwest to the Rift, south into the Desert, northeast into the Wasteland. The dashed line is the fen past the last levee, where the Anchor sleeps.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">The slate</p>
+    <h2>Sixteen boards</h2>
+    <p class="muted" style="max-width:70ch">Boards outlined in brass are the proposed first wave: one at the hub and one per gate, each teaching the same verb its tour stop will teach later. Flags in the small boxes are set by that board and named beside the board that checks them, so the graph audit passes and nothing dangles.</p>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Heartland</h3><span class="mono">the hub · the five wharves · the Watch · the Forge hall</span></div>
+    <p class="note">The city's boards are about the five factions before the arc makes them suspects. All four keep Wade alive and busy.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: heartland · the courthouse</span></div>
+        <h3>Sit Still, Commander</h3>
+        <p class="hook">The five factions' sculptor needs the Commander to hold a pose for one full day. The Judge has ruled, on the record, that sitting is a pact obligation. Old Wade has never missed his walk, and the city reads the order of it the way sailors read weather.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards. Odu picks the one person with no wharf and no flag to walk the five wharves in Wade's place, in an order nobody can read as a ranking. Each wharf tries to buy the order. Verne offers a rebate, Mora offers condolences in advance, the Compact host offers water, Meridian's clerk offers nothing and watches, the Holdfast agent offers to carry you.</dd>
+          <dt>Decision</dt><dd>Walk it clean and sealed, sell the order to one wharf, or let a wharf pick the order "as a courtesy". Wade reads the result off the city's mood at dusk and says almost nothing, which is the review.</dd>
+          <dt>Endings</dt><dd>Nobody read a ranking (success) · One wharf now believes it is first (neutral, and it is wrong) · You never finished the walk and the city noticed (failure).</dd>
+          <dt>Deposit</dt><dd><span class="flag">walked-the-wharves</span> plus one of five <span class="flag">wharf-thinks-it-is-first:&lt;faction&gt;</span>. Checked by The Queue Is Not for Sale, and reserved for the tour's first stop.</dd>
+          <dt>Teaches</dt><dd>The five factions as five personalities, and the cost of appearing to prefer one. This is the tour's prologue in miniature.</dd>
+          <dt>Locks</dt><dd>Wade ends the day bored, alive, and sitting. The statue is a clay maquette under a cloth. Nobody mentions cranes.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: heartland · the Forge hall, at night</span></div>
+        <h3>The Queue Is Not for Sale</h3>
+        <p class="hook">A wharf fire on the Cliffgate quay puts nineteen bodies on the platform and the city's reserve covers eleven. Sexton Edda Brook sequences the queue. By midnight three wharves have sent people to buy a place in it, and one of them has sent you.</p>
+        <dl>
+          <dt>Shape</dt><dd>9 cards. The Hold, played straight: eight people stay on the ground, Echo lit, name known, while the hall waits for the reserve to climb. The player sits the first hour beside one reclaimed body with the Resident's light on both of them. Aster teaches nothing here. He is a room.</dd>
+          <dt>Decision</dt><dd>Carry the wharf's offer to the Sexton, refuse and tell her who sent it, or find the reserve another way (the Sandgate wharf will sell Essence at a caravan price, the Riftgate wharf will lend it against a Redletter instrument).</dd>
+          <dt>Endings</dt><dd>The queue held and the reserve climbed on its own (success) · The reserve was bought, and the city knows who paid (neutral) · A name moved in the queue, and the Sexton wrote down that it did (failure, and the most common corruption in the setting has a face now).</dd>
+          <dt>Deposit</dt><dd><span class="flag">sat-the-first-hour</span>. Checks <span class="flag">walked-the-wharves</span>: a wharf that thinks it is first tries harder. Checked later by the arc's Forge stop, reserved.</dd>
+          <dt>Teaches</dt><dd>The Forge is the settlement. Reserve is the number a crown watches. Faith as a read: the Congregation's position said plainly.</dd>
+          <dt>Locks</dt><dd>Brook does not ask Aster the question. The fire is a barge fire, ordinary and expensive. Wade's folder stays shut.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: heartland · the muster hall</span></div>
+        <h3>Drill Order</h3>
+        <p class="hook">Captain Odu drills gate seizure on rotation, and this month's rotation is Cliffgate. She wants a stranger in the company, because a stranger will do what the drill says instead of what the city expects. Halfway through, a loaded lift barge slips its cradle above the gate for real.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards. Drill cards, then the drill goes live: a hull coming down the lock with nobody on the brake, a gate that has never been closed and is not going to be closed today either, and a company that has trained for exactly this and never done it.</dd>
+          <dt>Decision</dt><dd>Hold the gate crews to the drill (wire the hull, lose cargo, save the lock), improvise with the towbacks on the towpath, or ask for the gate to be closed. Odu refuses the last one. The refusal is the scene.</dd>
+          <dt>Endings</dt><dd>The hull was stopped and the lock is whole (success) · The cargo went through the gate and the Holdfasts want paying (neutral) · Somebody went in the water and the Forge hall lit (failure; this checks nothing and sets one thing).</dd>
+          <dt>Deposit</dt><dd><span class="flag">odu-counted-you</span>. The arc's recruitment mechanic is her respect; this is where a player can start earning it. Checked by Past the Last Levee.</dd>
+          <dt>Teaches</dt><dd>Armies: units, wages, patrol routes, the difference between a levy and a garrison. Waterworks lesson: closing a gate is an act of war.</dd>
+          <dt>Locks</dt><dd>The gate stays open. Wade watches from the courthouse steps and does not intervene.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat contract">Contract</span><span class="where">picked up: heartland · the Watch board · the outer floodplain</span></div>
+        <h3>Past the Last Levee</h3>
+        <p class="hook">A freeholder built past the last levee because the ground was cheap, and the ground was cheap because of what lives in the reeds. The Watch board offers a reedjack bounty, priced by the family, and the family has three children.</p>
+        <dl>
+          <dt>Shape</dt><dd>7 cards. A hunt that turns into a survey. The reedjacks are a pack, they threaten carelessness and never towns, and the homestead is carelessness with a roof. The old sluice at the reed bed still answers a lever.</dd>
+          <dt>Decision</dt><dd>Cull the pack, move the family inside the levee, or drain the reed bed with the sluice (and change who has water downstream, which the Nomad wharf notices).</dd>
+          <dt>Endings</dt><dd>The bed is dry and the homestead stands (success, with a downstream bill) · The family moved and the reeds are still full (neutral) · The pack was culled and another has moved in by spring (failure that looks like a win for a season).</dd>
+          <dt>Deposit</dt><dd><span class="flag">drained-the-reed-bed</span>. Checks <span class="flag">odu-counted-you</span>: the Watch sends two levy with a player Odu has counted. Checked later by the First Charter's plot tutorial, reserved.</dd>
+          <dt>Teaches</dt><dd>Parcels drain before building. Safe centre has edges. The Waterworks as a tool, not a backdrop.</dd>
+          <dt>Locks</dt><dd>The First Charter itself stays in escrow. This is a neighbour.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Arcadia Gate</h3><span class="mono">the money leg · Aegis · Clearinghouse · five towns · Tally Light, Gullwatch</span></div>
+    <p class="note">The money river is thick with towns, so it gets the most boards and the most paper. Nobody here draws a weapon before the ledger is read.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: widows-toll · the bridge house</span></div>
+        <h3>The Deed Does Not Add Up</h3>
+        <p class="hook">The widows' fund is short. Factor Verne has asked, politely, twice, to audit the one fund on the money leg Aegis cannot audit. The bridge wardens say the deed forbids it. Both are right, and the fund is still short.</p>
+          <dl>
+          <dt>Shape</dt><dd>9 cards. Follow the crossing coin from the toll gate to the widows' roll to the bridge timbers. Nobody is skimming. The war upstream has made more widows than the deed's arithmetic ever imagined, and the roll has been paying them all.</dd>
+          <dt>Decision</dt><dd>Open the books to Verne (honesty as the cheap option, and a fund that becomes a line item), keep them closed and let the bridge go unrepaired, or hand the count to Tally Light, whose lamp-code has never been wrong and which no faction owns.</dd>
+          <dt>Endings</dt><dd>Aegis funds the shortfall and now holds the roll (neutral, and it is a takeover in gloves) · The bridge closed for a season and the widows were paid (success that costs the leg) · Tally Light counted, both sides accepted it, and the deed stays the deed (success).</dd>
+          <dt>Deposit</dt><dd><span class="flag">widows-roll-opened</span> or <span class="flag">tally-light-counted-the-roll</span>. Checked by Dark Lamps and reserved for the tour's freight stop, where Verne's books remember.</dd>
+          <dt>Teaches</dt><dd>Storefronts and economy: what a fund is, what an audit costs, why Aegis never needs to buy anything it can price.</dd>
+          <dt>Locks</dt><dd>Who wrote the deed and what loss it was first written for stays unanswered. The roll's oldest name is illegible on purpose.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat contract">Contract</span><span class="where">picked up: sunken-row · pinned to a piling</span></div>
+        <h3>What the River Takes</h3>
+        <p class="hook">A Clearinghouse-sealed barge went down in the Row's reach with its seals intact. Row law: what the river takes, the Row keeps. Aegis law: a sealed cargo is taxed and owned until it is unsealed. The dive is easy. The argument on the bank is not.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards. A salvage dive (the wreck will become a street; the Row is already arguing about the name), then a standoff with an Aegis recovery crew and a Halfload lighterman who points out that cargo passing through everyone's hands is Halfload's whole custom.</dd>
+          <dt>Decision</dt><dd>The Row keeps it, Aegis takes it sealed, or it is lightened at Halfload and split by the transfer custom, which nobody likes and everybody accepts.</dd>
+          <dt>Endings</dt><dd>The Row has a new street (success for the Row, and Verne prices it) · The seals held and the Row remembers your face (neutral) · The cargo was opened on the bank and what was in it was not on the manifest (failure that becomes Dark Lamps' first clue).</dd>
+          <dt>Deposit</dt><dd><span class="flag">the-row-kept-it</span>. Checked by Dark Lamps and the tour's night-quay stop, reserved.</dd>
+          <dt>Teaches</dt><dd>The gray economy from the honest side: three legal claims on one hull.</dd>
+          <dt>Locks</dt><dd>The oldest street's wreck is not this one. Nobody on the Row will say which it is.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: tally-light · the tower keeper</span></div>
+        <h3>Dark Lamps</h3>
+        <p class="hook">Tally Light counted seven convoys last night. Clearinghouse cleared six. The tower has never been wrong, and the keeper says so without heat, the way Gullwatch says the birds are wheeling over water with nothing on it.</p>
+        <dl>
+          <dt>Shape</dt><dd>10 cards. An intel board. A night convoy run without lamps by pilots who know the channel blind, on cargo that changed owners at Velvet Reach on paper signed at breakfast. Work the Brasslight lamp families, the Velvet Reach parlour, and Gullwatch's log of what the tollgulls followed.</dd>
+          <dt>Decision</dt><dd>Report the seventh convoy to Verne, take it to the Brasslight family whose lamp was unlit, or let the count stay wrong and sell the knowledge to the Riftgate wharf, which pays in patience.</dd>
+          <dt>Endings</dt><dd>Clearinghouse cleared seven the next morning (success) · A Brasslight lamp went dark for good and the family blames you (neutral) · Nobody counted, and the tower's record has its first asterisk (failure).</dd>
+          <dt>Deposit</dt><dd><span class="flag">the-seventh-convoy</span>. Checks <span class="flag">the-row-kept-it</span> (the opened cargo names the run) and <span class="flag">widows-roll-opened</span> (Verne trusts a player who opened one book). Checked by the tour's survey-office stop, reserved.</dd>
+          <dt>Teaches</dt><dd>Intel and assay: three instruments, one truth, and who you hand it to.</dd>
+          <dt>Locks</dt><dd>Tally Light is still never wrong. The seventh convoy was real.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat contract">Contract</span><span class="where">picked up: halfload · the towpath</span></div>
+        <h3>The Ox Is Owed</h3>
+        <p class="hook">The towbacks at Halfload have a wage scale, and the scale has not moved in nine years, and the handlers have decided the oxen are on strike. The barges are stacking up. Aegis wants it settled by tonight and has hired the only person on the wharf who does not owe anyone.</p>
+        <dl>
+          <dt>Shape</dt><dd>6 cards. The comedy board, played completely straight by everyone in it. A negotiation with handlers who speak for animals, a factor who cannot legally negotiate with animals, and the oxen, who are patient and enormous and do not move.</dd>
+          <dt>Decision</dt><dd>Raise the scale (Aegis pays, and every towpath on five legs hears about it), break the line with a Riftgate barge crew, or find the actual grievance, which is the towpath's grazing and not the wage at all.</dd>
+          <dt>Endings</dt><dd>The oxen walked at dusk and nobody knows why (success) · The scale moved and Cliffgate's handlers are already on the road to ask (neutral) · Somebody hit an ox (failure; Halfload does not forget it).</dd>
+          <dt>Deposit</dt><dd><span class="flag">settled-the-towpath</span>. Checked by When the Chains Go Quiet (Cliffgate's handlers know your name).</dd>
+          <dt>Teaches</dt><dd>Wages and supply lines, and that the Riverlands' working muscle has terms. Court Day's genre lives here.</dd>
+          <dt>Locks</dt><dd>None. This one is allowed to be fun.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Cliffgate</h3><span class="mono">the vertical leg · Holdfasts · Winchworks · Stairfoot, Chainsong, Hanging Market · Deadhaul, High Sill, Anvil Watch</span></div>
+    <p class="note">The mountain leg is a door with a doorman. Both boards are about holding something, which is what the Holdfasts are for.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat faction">Faction quest · Mountain Holdfasts</span><span class="where">picked up: deadhaul · the garrison sergeant</span></div>
+        <h3>Nobody Opens the Cars</h3>
+        <p class="hook">A Velvet Reach buyer has paid a salvage crew to walk up to Deadhaul and unload the incline cars that have sat mid-slope, full, since a day the mountains will not name. The garrison is six people. The crew is thirty. The Holdfasts would like a seventh person, and they would like it understood that the cars stay shut.</p>
+        <dl>
+          <dt>Shape</dt><dd>9 cards. A defence board. Walk the stopped incline with the sergeant (no swifts nest above it; nobody remarks on it). Read the slope: the switchback, the brake house, the one road up. Then the crew arrives, and the Waterworks counterweight at the top of the incline still answers a lever, and nobody has pulled it in living memory.</dd>
+          <dt>Decision</dt><dd>Hold the brake house with six, flood the road from the High Sill lock (Kolm must agree, and Kolm does not hurry), or negotiate with the crew's foreman, who does not want to be here either.</dd>
+          <dt>Endings</dt><dd>The crew went down the road with nothing (success) · The road flooded and the buyer is suing the Holdfasts in Heartland's court (neutral, and the Judge is bored by it) · A car was reached and the sergeant put you off the mountain before anyone saw inside (failure; the car is never described).</dd>
+          <dt>Deposit</dt><dd><span class="flag">held-deadhaul</span> and Holdfast standing. Checked by When the Chains Go Quiet and reserved for the tour's lift-yard stop, where Kolm has already decided about you.</dd>
+          <dt>Teaches</dt><dd>Defences: walls, emplacements, chokepoints, and the Waterworks as a fort's own weather.</dd>
+          <dt>Locks</dt><dd>The cars are never opened, in any ending. What stopped the incline is never said. The garrison's incuriosity is the canon and the player inherits it.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat event">World event</span><span class="where">picked up: chainsong · it starts on its own</span></div>
+        <h3>When the Chains Go Quiet</h3>
+        <p class="hook">The lift chains over Chainsong forecast the weather by their pitch, and the leg's one absolute law is that when they go silent, you leave. They have just gone silent. Kolm has stopped the lifts on a feeling, and the lift queue at Stairfoot is two hundred hulls long.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards, timed. Move Stairfoot's queue and Thundershade's village out of the spray-shadow before whatever the chains know arrives. Hanging Market's basket-winches are the only way up that does not need the lifts. The falls-swifts are gone from the chain-song thermals, which is the only reading anyone needs.</dd>
+          <dt>Decision</dt><dd>Clear the towns first, clear the hulls first (the Holdfasts' ore is on them), or get the lifts running against Kolm's feeling because a Heartland grain convoy is in the queue.</dd>
+          <dt>Endings</dt><dd>Everyone was up the winches when it came (success) · The hulls were saved and Thundershade lost its moss terraces (neutral) · The lifts ran and Kolm was right (failure; he does not sleep).</dd>
+          <dt>Deposit</dt><dd><span class="flag">the-chains-went-quiet</span>. Checks <span class="flag">held-deadhaul</span> (the garrison sends its six) and <span class="flag">settled-the-towpath</span> (Cliffgate's handlers bring the oxen to the winches).</dd>
+          <dt>Teaches</dt><dd>Evacuation and chokepoint logistics, Court Day's disaster genre.</dd>
+          <dt>Locks</dt><dd>What comes down the gorge is weather. It is not named further, because the leg never names it.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Riftgate</h3><span class="mono">the relic leg · Bone Market · Charnel Lock · Mourner's Ferry, Redletter, Wakewater · Candlereach</span></div>
+    <p class="note">The dead trade's own river. Both boards are about who owns a body, which is the region's real question wearing black crepe.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: redletter · a scrivener's runner</span></div>
+        <h3>Binding Beyond the Grave</h3>
+        <p class="hook">A Wakewater bargeman died owing the Families under a Redletter instrument. His reserve ran short, so he is held: Echo lit, name known, body on the ground in his daughter's yard. The Families will pay to reclaim him, because a reclaimed man can work off a debt. His daughter wants him buried. The instrument is binding beyond appeal, and beyond the grave, and it says so.</p>
+        <dl>
+          <dt>Shape</dt><dd>10 cards. The Ossuary Rites against the Forgefaith in one household: does a reclaimed body owe a funeral, and does a buried one owe a debt. Redletter's archive, Wakewater's wake-and-auction in the same room, Charnel Lock's viewing rooms with the Widow, who is exactly courteous.</dd>
+          <dt>Decision</dt><dd>Pay the hold yourself (he comes back, and the debt is now yours to argue), let the Families reclaim him (he works, the daughter does not speak to him), or bury him and break the instrument, which nobody on the leg has done in living memory.</dd>
+          <dt>Endings</dt><dd>He walked out of the Forge hall and went straight back to the barge (neutral, the honest one) · He is in the ground and Redletter has a broken seal in the archive for the first time (success that costs Riftgate standing) · The Families own him now and pay you a finder's fee, exactly correct (failure with money in it).</dd>
+          <dt>Deposit</dt><dd><span class="flag">broke-a-redletter-seal</span> or <span class="flag">the-families-collected</span>. Checked by One Toll Too Many and reserved for the tour's night-quay stop, where Mora remembers precisely.</dd>
+          <dt>Teaches</dt><dd>The gray economy's oldest instrument: debt that outlives the debtor. Faith as a read. The Hold, seen from the creditor's side.</dd>
+          <dt>Locks</dt><dd>The archive's oldest instrument still in force is not this one and is not shown. Whose widow Mora is stays hers.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: mourners-ferry · the bell-keeper</span></div>
+        <h3>One Toll Too Many</h3>
+        <p class="hook">The ferry bell tolls once per passenger, and last night it tolled eleven for a barge carrying ten. The bell-keeper has rung that bell for thirty years and has never once been wrong about a number. Then a dark barge went up the Candlereach with no candle lit, and a dark barge on the Reach is either empty or lying.</p>
+        <dl>
+          <dt>Shape</dt><dd>9 cards. A river mystery run bell to buoy to lock. A coffin that weighs more than its passenger, a boneback sturgeon landed at Candlereach with a gizzard the fisher sold sealed at the flat price, and an appraisal at Wakewater that stops halfway. It ends in Mora's viewing room with two barges, one lie, and a Widow who already knows which.</dd>
+          <dt>Decision</dt><dd>Name the lie to the Lock (the Families settle it their way), name it to the family it was told to, or carry it to Heartland's court, where the Judge will be procedural about a coffin.</dd>
+          <dt>Endings</dt><dd>The tally at Charnel Lock is exactly correct again (success) · The dark barge went back down the Reach with its candle lit and its cargo unnamed (neutral) · The Families settled it and the bell-keeper stopped counting out loud (failure).</dd>
+          <dt>Deposit</dt><dd><span class="flag">counted-the-eleventh</span>. Checks <span class="flag">broke-a-redletter-seal</span> (the Lock is colder to a seal-breaker) and reads the Pale Mother's <span class="flag">the-count-at-the-canyon</span> for one line of dialogue, no branch.</dd>
+          <dt>Teaches</dt><dd>Tariffs, smuggling, what untaxed cargo costs a crown, and the Bone Market's arithmetic.</dd>
+          <dt>Locks</dt><dd>What the sturgeon swallowed came down from the Rift and is bought sight unseen. It stays unseen.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Sandgate</h3><span class="mono">the caravan leg · Desert Nomad Compact · Standing Camp · Lastwater, Saltsong · Honest Well, Mirrorwater · Dry Bell</span></div>
+    <p class="note">Sparse on purpose. Two boards, both about custom, because on the corridor custom is the only wall.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat faction">Faction quest · Desert Nomad Compact</span><span class="where">picked up: honest-well · Anouk Sarr, not looking up from her mending</span></div>
+        <h3>The Rope at Honest Well</h3>
+        <p class="hook">Two feuding clans reached the well at noon and drank from the same bucket, as the custom says. Before dawn one of them broke it. The Old Roads say the rope. The Wellkeeper has kept the truce and the rope for thirty years, and this is the first time anyone has asked her which she prefers, because the person asking is the guest, and the guest is you.</p>
+        <dl>
+          <dt>Shape</dt><dd>9 cards. A diplomacy board with a noose in it. Sit the season's first night at the wellhead, hear both clans, walk to Mirrorwater to find who broke the water before the flash, and learn what the custom actually provides for, which is more than a rope and less than mercy.</dd>
+          <dt>Decision</dt><dd>The rope (the custom keeps, and the Compact watches you keep it), mercy that breaks the custom (the well's first exception, and the Old Roads will bill for it), or the custom's own third provision, which the Wellkeeper knows and will not volunteer.</dd>
+          <dt>Endings</dt><dd>The truce held and both clans watered (success) · A man lives and the corridor is one route drier by the season (neutral, and it is a faith crisis seed for any crown that adopts the Roads) · The rope, and the Compact's young keepers watched you tie it (success of a different weight).</dd>
+          <dt>Deposit</dt><dd><span class="flag">kept-the-well-truce</span> or <span class="flag">broke-the-well-truce</span>. Checked by The Bell Finds a Rhythm and reserved for the tour's caravanserai stop, where Yusra's unwritten ledger has an entry for you.</dd>
+          <dt>Teaches</dt><dd>Diplomacy, contracts, blocs, and what a faith's price feels like before the Nation page names it.</dd>
+          <dt>Locks</dt><dd>Sarr never says which she prefers. Mirrorwater's flash is unbroken by the end, whoever broke it.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat event">World event</span><span class="where">picked up: dry-bell · the bell is already ringing</span></div>
+        <h3>The Bell Finds a Rhythm</h3>
+        <p class="hook">Dry Bell strikes once per missing day, per caravan, out over the dunes. Tonight it is striking for three caravans and it has found a rhythm, which is the worst sound in the corridor. The count raises riders, and Standing Camp is short of them.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards, timed. Ride with Compact riders under Vulture's Patience, which reads the sky and says the birds are honest and everything else is lying. Three caravans, one of them a Lastwater outfit that fitted out with water by weight and got the weight wrong, one a Saltsong batch the ibises would not stand near, one that never left because of a feud that reached the well.</dd>
+          <dt>Decision</dt><dd>Which caravan the riders reach first, because they cannot reach all three. Water, salt, or people.</dd>
+          <dt>Endings</dt><dd>Two of three came in and the bell stopped (success) · One came in and the bell is still striking for the others at dawn (neutral, and the count is written) · The riders were spent on the wrong one (failure).</dd>
+          <dt>Deposit</dt><dd><span class="flag">answered-the-bell</span>. Checks <span class="flag">kept-the-well-truce</span> (the third caravan's feud is the well's feud, and it went differently) and <span class="flag">drained-the-reed-bed</span> (the Nomad wharf has been short of water since).</dd>
+          <dt>Teaches</dt><dd>Supply lines, the caravan verb, triage under a clock.</dd>
+          <dt>Locks</dt><dd>Standing Camp's Forge and whose Echoes it held before the Compact are untouched. The camp is rings and wells and riders.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="ground-head"><h3>Stormgate</h3><span class="mono">the held river · Meridian · Regulator Station · Gaugetown, Needle's Eye · Glasscalm, Farflicker · Breakline, Echo Fence, Last Mooring</span></div>
+    <p class="note">The engineered leg. Both boards are about instruments and who reads them, and both stand next to a classified thing without opening it.</p>
+    <div class="quests">
+
+      <article class="q wave"><span class="wavetag">First wave</span>
+        <div class="top"><span class="cat side">Side quest</span><span class="where">picked up: gaugetown · the dial wall</span></div>
+        <h3>Believe the Needles</h3>
+        <p class="hook">Every household in Gaugetown keeps a gauge, and this season the needles disagree with the Regulator by a hand's width. Director Rew came to the dial wall, was charming about calibration, and did not resolve it. Gaugetown believes the needles. Gaugetown would like someone with no Institute badge to walk the leg and read them.</p>
+        <dl>
+          <dt>Shape</dt><dd>10 cards. An intel board up the held river: thread Needle's Eye (the pilots' tattooed arms are a record too), cross Glasscalm at a whisper with a glasspike reading the surface back, and reach Breakline, where the sandbags have been moved a third time and nobody has said retreat. The needles were right.</dd>
+          <dt>Decision</dt><dd>Publish the readings on the dial wall, hand them to Rew in private (he thanks you warmly and they vanish into a budget), or carry them to Heartland, where a Meridian secret becomes a Standstill matter.</dd>
+          <dt>Endings</dt><dd>The dial wall shows the true number and the Station recalibrated without admitting it (success) · Rew has the readings and Gaugetown has your name (neutral) · The Iron Saints escorted you off the leg and the needles still disagree (failure).</dd>
+          <dt>Deposit</dt><dd><span class="flag">read-the-needles</span> and one of <span class="flag">gave-rew-the-readings</span>. Checked by Weather Hold and reserved for the tour's survey-office stop, where Rew is the teacher and the readings are on his desk.</dd>
+          <dt>Teaches</dt><dd>Intel and assay: reading a power's numbers before you bend them.</dd>
+          <dt>Locks</dt><dd>Echo Fence's transcripts, the survey camp at the Outfall, and the "prior works" sheet stay sealed. Breakline moved. Why is weather, and weather is never named.</dd>
+        </dl>
+      </article>
+
+      <article class="q">
+        <div class="top"><span class="cat event">World event</span><span class="where">picked up: last-mooring · the hold is called</span></div>
+        <h3>Weather Hold</h3>
+        <p class="hook">The corridor calls a hold and every hull on Stormgate runs for Last Mooring to chain to bollards that have never let go. Your hull is one of them. The basin master logs every chain. In the morning the log will count one more hull than the bollards held, and it will be gone.</p>
+        <dl>
+          <dt>Shape</dt><dd>8 cards, one night. Get the hull in, chain it, ride the hold out with Needle's Eye pilots and an Iron Saints section who do not discuss what the Fence hums. Farflicker's lamps stutter down the leg and the children are singing the rhymes. A Meridian clerk asks you, once, whether you saw anything chain up after dark.</dd>
+          <dt>Decision</dt><dd>Log what you saw, log nothing, or tell the Iron Saints instead of the Institute, which is a different tier and a different budget.</dd>
+          <dt>Endings</dt><dd>The hull rode it out and the log has your chain on it (success) · The hull slipped and the bollard held, and the Institute is paying for a barge (neutral) · You went out to look at the extra hull and were found at dawn on the bank, with nothing missing and nothing gained (neutral; no vision, no glimpse, just wet).</dd>
+          <dt>Deposit</dt><dd><span class="flag">rode-out-the-hold</span>. Checks <span class="flag">read-the-needles</span> (a player Gaugetown trusts is told the hold early) and <span class="flag">gave-rew-the-readings</span> (the clerk knows your name).</dd>
+          <dt>Teaches</dt><dd>Continuous-time weather, the world moving without you, ships as holdings.</dd>
+          <dt>Locks</dt><dd>The unlogged hull is noticed and never explained. Farflicker's rhymes are sung and never decoded.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">Added the same day, on the owner's word</p>
+    <h2>The two roads that are not gates</h2>
+    <p class="muted" style="max-width:70ch">The Riverlands' sixth and seventh connections are roads: the Ashline east to Bloomfall Reach, and the leaf road north from Riftgate's top into the Red Forest. Neither gets a gate, a wharf, or a claim on Heartland. A river power gets a wharf; a road power is a guest, and the Standstill has never counted guests. That is how both regions weave in without touching the five-faction story. Three new places (the Ashline Road, Turnback Yard, Steepwater) and six boards, all landed and audited.</p>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Board</th><th>Category · pickup</th><th>Reads (other regions)</th><th>Sets</th><th>Checked by</th></tr></thead>
+    <tbody>
+      <tr><td>The Road to the Wound</td><td>Side quest · Heartland's East Cut</td><td>—</td><td class="mono2">walked-the-ashline</td><td>Ash on the Water · The Essence Road</td></tr>
+      <tr><td>The Long Way</td><td>World event · Turnback Yard</td><td class="mono2">cairnwood-approach-lost · heartfen-channel-open</td><td class="mono2">held-the-turnback</td><td>The Essence Road</td></tr>
+      <tr><td>Ash on the Water</td><td>World event · the Ashline Road</td><td class="mono2">the-last-safe-reading-recovered · splicefield-feeder-live · blackweir-arm-sacrificed</td><td class="mono2">shut-the-east-sluices</td><td>The Essence Road</td></tr>
+      <tr><td>The Essence Road</td><td>Contract · Ashline Exchange</td><td class="mono2">reserve-twelve-sealed</td><td class="mono2">essence-came-down-the-ashline</td><td>The Road to the Wound</td></tr>
+      <tr><td>Where the Water Turns Red</td><td>Side quest · Steepwater</td><td>—</td><td class="mono2">carried-the-recruits</td><td>The Third Drop</td></tr>
+      <tr><td>The Third Drop</td><td>World event · Steepwater</td><td>—</td><td class="mono2">the-boom-dropped</td><td>Where the Water Turns Red</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">The story's shape, ruled the same day</p>
+    <h2>The Sill Engine</h2>
+    <p class="muted" style="max-width:70ch">Ignit, then the Peninsula, then the Riverlands as the hub. The Heartland arc first. Then five countries in any order: the Desert, the Red Forest, the Grand Rift, the Magic-Torn Wasteland, Bloomfall Reach. Each has a final boss, unwritten and reserved, holding one of the five counterweight cores of the last lift at the top of Cliffgate. High Sill's "turned back full" was always this. Bring the Salt, Leaf, Bone, Storm and Ash Weights home and the door opens on Grand Lake and the High Cliffs, the endgame. The Mythics stay board bounties. Landed as a thread, five items, a reserved-boss rule, eleven woven sections, and one board where the player finds the door.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">Held open</p>
+    <h2>Four reserved slots</h2>
+    <p class="muted" style="max-width:70ch">Shape known, first writer owns it, nothing filled in. These are the region's doors that other passes hold the key to.</p>
+  </div>
+  <div class="reserved">
+    <div class="slot"><span class="cat incursion mono" style="color:var(--ink)">Incursion</span><h3>First Crossing at the Outfall</h3><p>The first reachable Anchor, Tier I, dormant, with Meridian's survey camp already there. Which Shard it opens is a future design call and the tier only promises the threat band. The board exists the day that call is made.</p></div>
+    <div class="slot"><span class="cat side mono">Side quest</span><h3>The Undercroft Stair</h3><p>The Forge hall's stair down to the First Weir. Held until the Weir pass, because the first pumped chamber is the endgame's front door and Aster's silence is the canon. Nothing under Heartland gets a board before then.</p></div>
+    <div class="slot"><span class="cat contract mono">Contract</span><h3>Where the Birds Won't Stand</h3><p>A Saltsong batch the ibises refused, shipped anyway. A short trace up the pans. Held because the Sandgate corridor settles sparse on purpose and two boards is the right weight for now.</p></div>
+    <div class="slot"><span class="cat faction mono">Post-ruling</span><h3>After the Standstill</h3><p>One board per gate for a player who has joined that faction or founded against it. Cannot be written until the arc chooses its endings. The flags above are their opening lines.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">The bank</p>
+    <h2>What each board deposits, and who withdraws it</h2>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Board</th><th>Sets</th><th>Checked by (built here)</th><th>Reserved for (the arc)</th><th>Verb</th></tr></thead>
+    <tbody>
+      <tr><td>Sit Still, Commander</td><td class="mono2">walked-the-wharves · wharf-thinks-it-is-first:*</td><td>The Queue Is Not for Sale</td><td>Tour prologue</td><td>The five factions</td></tr>
+      <tr><td>The Queue Is Not for Sale</td><td class="mono2">sat-the-first-hour</td><td>(none yet; arc-only)</td><td>The Forge stop</td><td>Forge is the settlement</td></tr>
+      <tr><td>Drill Order</td><td class="mono2">odu-counted-you</td><td>Past the Last Levee</td><td>The muster hall stop; recruitment</td><td>Armies</td></tr>
+      <tr><td>Past the Last Levee</td><td class="mono2">drained-the-reed-bed</td><td>The Bell Finds a Rhythm</td><td>First Charter plot</td><td>Parcels drain first</td></tr>
+      <tr><td>The Deed Does Not Add Up</td><td class="mono2">widows-roll-opened · tally-light-counted-the-roll</td><td>Dark Lamps</td><td>The freight wharf stop</td><td>Economy</td></tr>
+      <tr><td>What the River Takes</td><td class="mono2">the-row-kept-it</td><td>Dark Lamps</td><td>The night quay stop</td><td>Gray economy</td></tr>
+      <tr><td>Dark Lamps</td><td class="mono2">the-seventh-convoy</td><td>(none yet; arc-only)</td><td>The survey office stop</td><td>Intel</td></tr>
+      <tr><td>The Ox Is Owed</td><td class="mono2">settled-the-towpath</td><td>When the Chains Go Quiet</td><td>Court Day deck flavour</td><td>Wages, supply</td></tr>
+      <tr><td>Nobody Opens the Cars</td><td class="mono2">held-deadhaul</td><td>When the Chains Go Quiet</td><td>The lift-yard stop</td><td>Defences</td></tr>
+      <tr><td>When the Chains Go Quiet</td><td class="mono2">the-chains-went-quiet</td><td>(none yet; arc-only)</td><td>Holdfast standing at the ruling</td><td>Evacuation</td></tr>
+      <tr><td>Binding Beyond the Grave</td><td class="mono2">broke-a-redletter-seal · the-families-collected</td><td>One Toll Too Many</td><td>The night quay stop</td><td>Debt beyond the grave</td></tr>
+      <tr><td>One Toll Too Many</td><td class="mono2">counted-the-eleventh</td><td>(none yet; arc-only)</td><td>Bone Market standing at the ruling</td><td>Tariffs, smuggling</td></tr>
+      <tr><td>The Rope at Honest Well</td><td class="mono2">kept-the-well-truce · broke-the-well-truce</td><td>The Bell Finds a Rhythm</td><td>The caravanserai stop</td><td>Diplomacy, faith price</td></tr>
+      <tr><td>The Bell Finds a Rhythm</td><td class="mono2">answered-the-bell</td><td>(none yet; arc-only)</td><td>Compact standing at the ruling</td><td>Supply triage</td></tr>
+      <tr><td>Believe the Needles</td><td class="mono2">read-the-needles · gave-rew-the-readings</td><td>Weather Hold</td><td>The survey office stop</td><td>Intel and assay</td></tr>
+      <tr><td>Weather Hold</td><td class="mono2">rode-out-the-hold</td><td>(none yet; arc-only)</td><td>Meridian standing at the ruling</td><td>Living world</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted" style="margin-top:12px;max-width:70ch">Six flags are set with no checker built in this slate. The chapter-graph audit requires every touched flag to be set and checked, so the build either pairs each of those with a one-line check in a sibling board (cheap, and listed above where natural) or files them as FLAG entries whose check is reserved for the arc, the way the Bloomfall ring does.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="mono">Build order</p>
+    <h2>The first wave, one per gate</h2>
+  </div>
+  <div class="two">
+    <div>
+      <p style="max-width:64ch">Six boards, each one teaching the verb its tour stop will teach later, so the tutorial lands on ground the player has already walked. All six pick up at a place that already exists, speak through a person who already has a dossier, and promote that person from PROPOSED to CANON with their first scene, the way the Kestrel crew were promoted.</p>
+      <ol style="margin:14px 0 0;padding-left:22px;display:grid;gap:6px">
+        <li><b>Sit Still, Commander</b> at Heartland. Wade, Odu, the Judge, and all five wharf voices in one day.</li>
+        <li><b>The Deed Does Not Add Up</b> at Widow's Toll. Cassia Verne's first scene.</li>
+        <li><b>Nobody Opens the Cars</b> at Deadhaul. Ottar Kolm's lever.</li>
+        <li><b>Binding Beyond the Grave</b> at Redletter. Cerise Mora's viewing room, Edda Brook's platform.</li>
+        <li><b>The Rope at Honest Well</b>. Anouk Sarr and the Compact's young keepers.</li>
+        <li><b>Believe the Needles</b> at Gaugetown. Casmir Rew, warmly not answering.</li>
+      </ol>
+      <p style="margin-top:14px;max-width:64ch">Per board, the build is the standing pattern: one idempotent authoring script, preview by default, BoardWriter for cards and routes, FLAG entries filed before they are referenced, LineWriter for voiced lines if we voice them, then the chapter-graph audit, the surface crawl, and the release audit. Art slots land automatically for anything new, and the Sol brief gets a section per wave.</p>
+    </div>
+    <div class="forks">
+      <p class="mono">Three forks for Tino before anything is written</p>
+      <div class="fork"><div class="k">1</div><p><b>Voiced or narrated?</b> The mainline chapters are voiced (Kestrel to Arcadia carry 28 player lines). The existing side boards are narrated prose. Voicing the Riverlands boards costs roughly double and makes the five wharf voices real. Recommendation: voice the first wave, narrate the rest.</p></div>
+      <div class="fork"><div class="k">2</div><p><b>Where does the slate live?</b> Either this page stays the plan and boards land straight on the story map, or the slate is filed first as a THREAD in the codex beside the Fuse thread, with one canon packet per board, so the writers' room can mark it up on the site. Recommendation: file the thread. It costs one script and makes the plan reviewable where the codex is.</p></div>
+      <div class="fork"><div class="k">3</div><p><b>First wave as proposed, or reshuffle?</b> The six above are one per gate. The alternative is all four Heartland boards first, which front-loads the city and leaves the legs quiet. Recommendation: one per gate. The legs are where the region has never been played.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Built against the live codex on 2026-09-14: 50 Riverlands REGION entries, 11 CHARACTER dossiers (Wade and Amanda CANON, the rest PROPOSED), 7 CREATURE entries, the Fuse thread with four pending packets, and 16 story arcs region-wide, none picked up in the Riverlands. Nation vocabulary follows the rename (commit 548dbc0). Nothing on this page has been written to the codex.</p>
+</footer>
+</div>

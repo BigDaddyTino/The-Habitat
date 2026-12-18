@@ -571,3 +571,40 @@
 .atlas-counts>div.is-decision b{color:#e0bd72}
 .atlas-counts>div.is-played b{color:#b8cde2}
 .atlas-counts>div.is-passing b{color:#a7ac9f}
+
+/* The map read like a book: the either/or bracket over sibling chapters, the
+   throughline ribbon above the banners, gaps drawn as dashed boxes, and the
+   boards nothing reaches boxed under the open end. */
+.atlas-lane.is-gap{border:1px dashed #a2494a;border-bottom:2px dashed #a2494a;background:repeating-linear-gradient(135deg,#1d1414 0 10px,#171212 10px 20px);cursor:default}
+.atlas-lane.is-gap .atlas-lane-kicker{color:#dd9a9a}
+.atlas-lane.is-gap strong{color:#e8b3b3}
+.atlas-lane.is-gap .atlas-lane-foot i{color:#b98a8a}
+.atlas-lane.is-planned{border:1px dashed #6f7a68;border-bottom:2px dashed #8d8d7a;background:linear-gradient(180deg,#161a15,#111510);opacity:.9}
+.atlas-lane.is-planned .atlas-lane-kicker{color:#a9b19f}
+.atlas-lane.is-planned strong{color:#cfd3c0}
+.atlas-lane-foot i.is-missing{color:#dd9a9a}
+.atlas-group{display:flex;align-items:center;gap:8px;box-sizing:border-box;height:46px;border:1px dashed #b98a4e;border-bottom:0;padding:0 15px;background:linear-gradient(180deg,#2a2112,#1d1a10);color:#d9b46a}
+.atlas-group strong{font:700 9px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+.atlas-group span{color:#b7a574;font-size:10.5px}
+.atlas-thread{display:grid;gap:3px;box-sizing:border-box;height:78px;border:1px solid #3d4c5e;border-left:3px solid #7f9bb8;padding:10px 14px;background:linear-gradient(180deg,#141b22,#101418)}
+.atlas-thread-kicker{display:flex;align-items:center;gap:5px;color:#8fb0c8;font:7.5px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+.atlas-thread strong{color:#dbe3ea;font:600 13px/1.2 var(--font-serif)}
+.atlas-thread a,.atlas-thread>span{overflow:hidden;color:#9fb8d2;font-size:10px;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
+.atlas-thread a:hover{text-decoration:underline}
+.atlas-thread.is-silent{border-color:#6c3b3d;border-left-color:#a2494a;background:linear-gradient(180deg,#221515,#161010)}
+.atlas-thread.is-silent .atlas-thread-kicker{color:#dd9a9a}
+.atlas-thread.is-silent strong{color:#e8b3b3}
+.atlas-thread.is-silent>span{color:#b98a8a}
+.atlas-card-fold{display:flex;align-items:center;gap:5px;color:#d6cd8f;font:7.5px var(--font-mono);letter-spacing:.05em;text-transform:uppercase}
+.atlas-legend .swatch.is-fold{border-top-color:#a8a06a}
+.atlas-cluster-box{display:grid;gap:6px;width:300px;box-sizing:border-box;border:1px dashed #a2494a;padding:11px 13px;background:repeating-linear-gradient(135deg,#1d1414 0 10px,#171212 10px 20px)}
+.atlas-cluster-kicker{display:flex;align-items:center;gap:5px;color:#dd9a9a;font:7.5px var(--font-mono);letter-spacing:.08em;line-height:1.5;text-transform:uppercase}
+.atlas-cluster-regions{display:flex;align-items:center;gap:4px;color:#b98a8a;font:7px var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.atlas-cluster-box ul{display:grid;gap:2px;margin:2px 0 0;padding:0;list-style:none}
+.atlas-cluster-box li a{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-left:2px solid #5f7f9c;padding:3px 7px;color:#dcc5a0;font-size:10.5px;text-decoration:none}
+.atlas-cluster-box li a:hover{background:#241a1a;color:#f1e3bd}
+.atlas-cluster-box li a i{color:#8a7a7a;font:normal 7px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.atlas-cluster-box li a.category-contract{border-left-color:#b98a4e}
+.atlas-cluster-box li a.category-world_event{border-left-color:#a2494a}
+.atlas-cluster-box li a.category-faction_quest{border-left-color:#8f7fae}
+.atlas-canvas .react-flow__edge.is-fold path{stroke:#a8a06a}
