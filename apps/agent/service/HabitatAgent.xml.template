@@ -14,8 +14,11 @@
     <autoRollAtTime>00:00:00</autoRollAtTime>
   </log>
   <env name="NODE_ENV" value="production" />
+  <depend>Tcpip</depend>
+  <delayedAutoStart>true</delayedAutoStart>
   <stoptimeout>15sec</stoptimeout>
   <onfailure action="restart" delay="10 sec" />
   <onfailure action="restart" delay="30 sec" />
-  <onfailure action="none" />
+  <onfailure action="restart" delay="60 sec" />
+  <resetfailure>1 hour</resetfailure>
 </service>

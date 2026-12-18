@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)][string]$FixtureRoot, [Parameter(Mandatory)][string]$Scenario, [Parameter(Mandatory)][string]$WorkflowPath)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$script:running = $Scenario -ne 'sleeping'
+$script:running = $Scenario -notin @('sleeping','zomboid-sleeping')
 $script:serviceState = if ($script:running) { 'Running' } else { 'Stopped' }
 $events = Join-Path $FixtureRoot 'events.log'
 function Record([string]$Value) { Add-Content -LiteralPath $events -Value $Value }

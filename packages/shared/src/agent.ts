@@ -31,12 +31,15 @@ export type AgentServerActionResult = {
 
 export const agentUpdatePhases = ["QUEUED", "STOPPING", "UPDATING", "STARTING", "SUCCEEDED", "FAILED"] as const;
 export type AgentUpdatePhase = typeof agentUpdatePhases[number];
+export const agentUpdateFinalStates = ["RUNNING", "STOPPED"] as const;
+export type AgentUpdateFinalState = typeof agentUpdateFinalStates[number];
 export type AgentUpdateStatus = {
   operationId: string;
   phase: AgentUpdatePhase;
   startedAt: string;
   updatedAt: string;
   errorCode: string | null;
+  finalState?: AgentUpdateFinalState;
 };
 
 export function isAgentUpdateStatus(value: unknown): value is AgentUpdateStatus {
@@ -46,7 +49,8 @@ export function isAgentUpdateStatus(value: unknown): value is AgentUpdateStatus 
     && agentUpdatePhases.includes(item.phase as AgentUpdatePhase)
     && typeof item.startedAt === "string" && Number.isFinite(Date.parse(item.startedAt))
     && typeof item.updatedAt === "string" && Number.isFinite(Date.parse(item.updatedAt))
-    && (item.errorCode === null || typeof item.errorCode === "string" && /^[a-z_]{1,80}$/.test(item.errorCode));
+    && (item.errorCode === null || typeof item.errorCode === "string" && /^[a-z_]{1,80}$/.test(item.errorCode))
+    && (item.finalState === undefined || agentUpdateFinalStates.includes(item.finalState as AgentUpdateFinalState));
 }
 
 export type AgentProcessObservation = {

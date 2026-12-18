@@ -9,14 +9,32 @@ $ownsMutex = $false
 $steamProcess = $null
 $savedFiles = @()
 
-function Write-UpdatePhase([string]$Phase, [string]$Code = '') {
+function Write-UpdatePhase([string]$Phase, [string]$Code = '', [string]$FinalState = '') {
   $status.phase = $Phase
   $status.updatedAt = [DateTime]::UtcNow.ToString('o')
   $status.errorCode = if ($Code) { $Code } else { $null }
+  if ($FinalState) {
+    $status | Add-Member -NotePropertyName finalState -NotePropertyValue $FinalState -Force
+  }
   $temporary = $config.statusPath + '.' + $status.operationId + '.tmp'
   [IO.File]::WriteAllText($temporary, ($status | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
   [IO.File]::Replace($temporary, $config.statusPath, ($config.statusPath + '.previous'))
   Write-Output "Update phase: $Phase"
+}
+
+function Prune-OldOperationDirectories([string]$GameRuntimeRoot, [int]$KeepCount = 5) {
+  try {
+    $uuidPattern = '^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$'
+    $dirs = @(Get-ChildItem -LiteralPath $GameRuntimeRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -match $uuidPattern } |
+      Sort-Object LastWriteTimeUtc -Descending)
+    if ($dirs.Count -le $KeepCount) { return }
+    foreach ($stale in ($dirs | Select-Object -Skip $KeepCount)) {
+      Remove-Item -LiteralPath $stale.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  } catch {
+    # Retention cleanup must never fail an already-succeeded update.
+  }
 }
 
 function Test-GameProcess {
@@ -70,8 +88,9 @@ try {
   Write-UpdatePhase 'STOPPING'
   $gameService = Get-Service -Name $config.serviceName
   if ($gameService.Status -notin @('Running','Stopped')) { throw 'Game service is transitioning' }
-  if ($gameService.Status -eq 'Stopped' -and (Test-GameProcess)) { $failureCode='service_stop_incomplete'; throw 'Game process exists outside its stopped service' }
-  if ($gameService.Status -eq 'Running') {
+  $wasRunning = ($gameService.Status -eq 'Running')
+  if (-not $wasRunning -and (Test-GameProcess)) { $failureCode='service_stop_incomplete'; throw 'Game process exists outside its stopped service' }
+  if ($wasRunning) {
     if ($config.gameKey -eq 'project-zomboid' -and (Test-GameProcess)) {
       $stopArguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+(Join-Path $PSScriptRoot 'stop-zomboid.ps1')+'" -ExpectedExecutable "'+$config.gameExecutable+'"'
       $shutdownLog = Join-Path (Split-Path -Parent $config.statusPath) ('shutdown-'+$status.operationId)
@@ -137,18 +156,22 @@ try {
   } finally {
     foreach ($saved in $savedFiles) { Copy-Item -LiteralPath $saved.Backup -Destination $saved.Source -Force }
   }
-  $failureCode = 'server_start_failed'
-  Write-UpdatePhase 'STARTING'
   if ($config.gameKey -eq 'project-zomboid') {
     $failureCode = 'startup_configuration_failed'
     . (Join-Path $PSScriptRoot 'sync-zomboid-launch.ps1')
     Sync-ZomboidLaunch $config.installDirectory $config.gameServiceXmlPath
-    $failureCode = 'server_start_failed'
   }
-  Start-Service -Name $config.serviceName
-  (Get-Service -Name $config.serviceName).WaitForStatus('Running',[TimeSpan]::FromSeconds($config.serviceTimeoutSeconds))
-  Wait-GameProcess $true
-  Write-UpdatePhase 'SUCCEEDED'
+  if ($wasRunning) {
+    $failureCode = 'server_start_failed'
+    Write-UpdatePhase 'STARTING'
+    Start-Service -Name $config.serviceName
+    (Get-Service -Name $config.serviceName).WaitForStatus('Running',[TimeSpan]::FromSeconds($config.serviceTimeoutSeconds))
+    Wait-GameProcess $true
+    Write-UpdatePhase 'SUCCEEDED' '' 'RUNNING'
+  } else {
+    Write-UpdatePhase 'SUCCEEDED' '' 'STOPPED'
+  }
+  Prune-OldOperationDirectories (Split-Path -Parent $config.statusPath) 5
   exit 0
 } catch {
   if ($null -ne $status) { Write-UpdatePhase 'FAILED' $failureCode }

@@ -68,13 +68,28 @@ foreach ($plan in $plans) {
   Copy-Item -LiteralPath $plan.UpdateXmlPath -Destination (Join-Path $plan.GameRuntime ("update-service.before-$stamp.xml"))
   Copy-Item -LiteralPath $plan.StartXmlPath -Destination (Join-Path $plan.GameRuntime ("start-service.before-$stamp.xml"))
   # WinSW 2.12 can lose the parent handle before it discovers children.
-  # Dragonwilds needs its game child stopped before the bootstrap launcher.
+  # Dragonwilds and Palworld use bootstrap launchers whose game children must stop first.
   # Direct executables must retain their console host until they shut down.
   # Updaters stop children first so SteamCMD cannot outlive a cancelled runner.
+  # Enforce 10 MB (10240 KB) rolling logs with 14-file daily retention across all 12 XMLs.
   foreach ($serviceXml in @($plan.StartXml, $plan.UpdateXml)) {
     $stopOrder = $serviceXml.service.SelectSingleNode('stopparentprocessfirst')
     if (-not $stopOrder) { $stopOrder = $serviceXml.CreateElement('stopparentprocessfirst'); $null = $serviceXml.service.AppendChild($stopOrder) }
-    $stopOrder.InnerText = if ([string]$serviceXml.service.id -eq 'HabitatGameDragonwilds' -or ([string]$serviceXml.service.id).StartsWith('HabitatUpdate')) { 'false' } else { 'true' }
+    $stopOrder.InnerText = if ([string]$serviceXml.service.id -in @('HabitatGameDragonwilds','HabitatGamePalworld') -or ([string]$serviceXml.service.id).StartsWith('HabitatUpdate')) { 'false' } else { 'true' }
+
+    $logNode = $serviceXml.service.SelectSingleNode('log')
+    if (-not $logNode) { $logNode = $serviceXml.CreateElement('log'); $null = $serviceXml.service.AppendChild($logNode) }
+    $logNode.SetAttribute('mode', 'roll-by-size-time')
+    foreach ($pair in @(
+      @{ Name = 'sizeThreshold'; Value = '10240' },
+      @{ Name = 'keepFiles'; Value = '14' },
+      @{ Name = 'pattern'; Value = 'yyyyMMdd' },
+      @{ Name = 'autoRollAtTime'; Value = '00:00:00' }
+    )) {
+      $child = $logNode.SelectSingleNode($pair.Name)
+      if (-not $child) { $child = $serviceXml.CreateElement($pair.Name); $null = $logNode.AppendChild($child) }
+      $child.InnerText = $pair.Value
+    }
   }
   $plan.StartXml.Save($plan.StartXmlPath)
   if ($plan.Server.key -eq 'project-zomboid') { Sync-ZomboidLaunch $plan.Job.installDirectory $plan.StartXmlPath }

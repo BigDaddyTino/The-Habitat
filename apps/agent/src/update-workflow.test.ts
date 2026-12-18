@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -10,18 +10,19 @@ import test from "node:test";
 const exec = promisify(execFile);
 const scripts = path.resolve(import.meta.dirname, "../scripts");
 const cases = [
-  { scenario: "online", events: ["stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null },
-  { scenario: "sleeping", events: ["steamcmd", "start"], phase: "SUCCEEDED", code: null },
-  { scenario: "palworld", events: ["shutdown-api", "stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null },
-  { scenario: "zomboid", events: ["graceful-stop", "stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null },
-  { scenario: "zomboid-bad-launcher", events: ["graceful-stop", "stop", "steamcmd"], phase: "FAILED", code: "startup_configuration_failed" },
-  { scenario: "zomboid-shutdown-failure", events: ["graceful-stop"], phase: "FAILED", code: "server_stop_failed" },
-  { scenario: "steam-failure", events: ["stop", "steamcmd"], phase: "FAILED", code: "steamcmd_failed" },
-  { scenario: "missing-success", events: ["stop", "steamcmd"], phase: "FAILED", code: "steamcmd_failed" },
-  { scenario: "stop-failure", events: ["stop"], phase: "FAILED", code: "server_stop_failed" },
-  { scenario: "start-failure", events: ["stop", "steamcmd", "start"], phase: "FAILED", code: "server_start_failed" },
-  { scenario: "busy", events: [], phase: "FAILED", code: "updater_busy" },
-  { scenario: "stale", events: [], phase: "QUEUED", code: null },
+  { scenario: "online", events: ["stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null, finalState: "RUNNING" },
+  { scenario: "sleeping", events: ["steamcmd"], phase: "SUCCEEDED", code: null, finalState: "STOPPED" },
+  { scenario: "palworld", events: ["shutdown-api", "stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null, finalState: "RUNNING" },
+  { scenario: "zomboid", events: ["graceful-stop", "stop", "steamcmd", "start"], phase: "SUCCEEDED", code: null, finalState: "RUNNING" },
+  { scenario: "zomboid-sleeping", events: ["steamcmd"], phase: "SUCCEEDED", code: null, finalState: "STOPPED" },
+  { scenario: "zomboid-bad-launcher", events: ["graceful-stop", "stop", "steamcmd"], phase: "FAILED", code: "startup_configuration_failed", finalState: undefined },
+  { scenario: "zomboid-shutdown-failure", events: ["graceful-stop"], phase: "FAILED", code: "server_stop_failed", finalState: undefined },
+  { scenario: "steam-failure", events: ["stop", "steamcmd"], phase: "FAILED", code: "steamcmd_failed", finalState: undefined },
+  { scenario: "missing-success", events: ["stop", "steamcmd"], phase: "FAILED", code: "steamcmd_failed", finalState: undefined },
+  { scenario: "stop-failure", events: ["stop"], phase: "FAILED", code: "server_stop_failed", finalState: undefined },
+  { scenario: "start-failure", events: ["stop", "steamcmd", "start"], phase: "FAILED", code: "server_start_failed", finalState: undefined },
+  { scenario: "busy", events: [], phase: "FAILED", code: "updater_busy", finalState: undefined },
+  { scenario: "stale", events: [], phase: "QUEUED", code: null, finalState: undefined },
 ] as const;
 
 for (const item of cases) {
@@ -38,6 +39,15 @@ for (const item of cases) {
         await writeFile(path.join(root, "java/projectzomboid.jar"), "fixture");
         await writeFile(path.join(root, "StartServer64.bat"), `SET PZ_CLASSPATH=${item.scenario === "zomboid-bad-launcher" ? "../escape.jar" : "java/;java/projectzomboid.jar"}\r\njava -Djava.library.path=natives/ -cp %PZ_CLASSPATH% zombie.network.GameServer`);
         await writeFile(path.join(root, "HabitatGameProjectZomboid.xml"), '<service><id>HabitatGameProjectZomboid</id><arguments>-Xms16g -Xmx16g -Djava.library.path=old/ -cp "%PZ_CLASSPATH%" zombie.network.GameServer -cachedir="%HABITAT_PZ_DATA_DIR%"</arguments><env name="PZ_CLASSPATH" value="old.jar"/><env name="HABITAT_PZ_DATA_DIR" value="keep-the-existing-world"/></service>');
+      }
+      if (item.scenario === "sleeping") {
+        // Seed 6 older UUID operation directories to verify retention keeps the newest 5 (including current run).
+        for (let i = 0; i < 6; i += 1) {
+          const oldDir = path.join(root, randomUUID());
+          await mkdir(oldDir);
+          const ts = new Date(Date.now() - (i + 2) * 3_600_000);
+          await utimes(oldDir, ts, ts);
+        }
       }
       await Promise.all([
         writeFile(path.join(root, "steamcmd.exe"), "fixture, never executed"),
@@ -61,16 +71,24 @@ for (const item of cases) {
       const status = JSON.parse(await readFile(statusPath, "utf8"));
       assert.equal(status.phase, item.phase, output);
       assert.equal(status.errorCode, item.code, output);
+      assert.equal(status.finalState, item.finalState, output);
       const events = await readFile(path.join(root, "events.log"), "utf8").catch(() => "");
       assert.deepEqual(events.trim() ? events.trim().split(/\r?\n/) : [], item.events, output);
       assert.equal(await readFile(settings, "utf8"), "operator settings\r\n", "Operator configuration must survive successful and failed updates");
-      if (item.scenario === "zomboid") {
+      if (item.scenario === "zomboid" || item.scenario === "zomboid-sleeping") {
         const service = await readFile(path.join(root, "HabitatGameProjectZomboid.xml"), "utf8");
         assert.ok(service.includes("java/;java/projectzomboid.jar"));
         assert.match(service, /keep-the-existing-world/);
         assert.match(service, /PZ_LIBRARY_PATH/);
       }
-      if (item.phase === "SUCCEEDED") assert.match(output, /STOPPING[\s\S]*UPDATING[\s\S]*STARTING[\s\S]*SUCCEEDED/);
+      if (item.scenario === "sleeping") {
+        const remainingUuidDirs = (await readdir(root, { withFileTypes: true })).filter((entry) => entry.isDirectory() && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(entry.name));
+        assert.equal(remainingUuidDirs.length, 5, "Retention must keep the newest 5 UUID operation directories");
+      }
+      if (item.phase === "SUCCEEDED") {
+        if (item.finalState === "RUNNING") assert.match(output, /STOPPING[\s\S]*UPDATING[\s\S]*STARTING[\s\S]*SUCCEEDED/);
+        else assert.match(output, /STOPPING[\s\S]*UPDATING[\s\S]*SUCCEEDED/);
+      }
     } finally {
       assert.equal(path.dirname(root), tmpdir());
       assert.ok(path.basename(root).startsWith("habitat-update-test-"));
