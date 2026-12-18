@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { getPrismaClient } from "@habitat/db/client";
-import { reconcileSteamIdentityNames } from "./steam-personas.js";
+import { reconcileSteamIdentityNames } from "../src/steam-personas.js";
 
 dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../.env"), quiet: true });
 

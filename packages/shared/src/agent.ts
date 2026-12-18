@@ -147,7 +147,7 @@ export type AgentLegacyPlayerEvent = {
 };
 
 export type AgentLegacyHistorySource = {
-  kind: "VALHEIM_LOG" | "STEAM_PLATFORM_LOG" | "HABITAT_SESSION_JSONL" | "HABITAT_CHRONICLE_LOG" | "PROJECT_ZOMBOID_LOG" | "ENSHROUDED_LOG" | "SEVEN_DAYS_PLAYERS_XML" | "DRAGONWILDS_LOG";
+  kind: "VALHEIM_LOG" | "STEAM_PLATFORM_LOG" | "HABITAT_SESSION_JSONL" | "HABITAT_CHRONICLE_LOG" | "PROJECT_ZOMBOID_LOG" | "ENSHROUDED_LOG" | "SEVEN_DAYS_PLAYERS_XML" | "DRAGONWILDS_LOG" | "PALWORLD_GAME_DATA";
   label: string;
   available: boolean;
   truncated: boolean;

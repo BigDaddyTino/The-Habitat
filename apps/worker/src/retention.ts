@@ -77,3 +77,44 @@ export async function pruneServerMetrics(
 
   return { cutoff, deleted, more: true };
 }
+
+export type AuthAndNotificationPruneResult = {
+  steamNonces: number;
+  twitchNonces: number;
+  sessions: number;
+  notifications: number;
+};
+
+/**
+ * Bounded cleanup of expired auth nonces, stale sessions (>7 days past expiry),
+ * and delivered Discord notifications (>90 days old).
+ */
+export async function pruneExpiredAuthAndNotifications(
+  now = new Date(),
+  { batchSize = 1_000, sessionGraceDays = 7, notificationKeepDays = 90 }: { batchSize?: number; sessionGraceDays?: number; notificationKeepDays?: number } = {},
+): Promise<AuthAndNotificationPruneResult> {
+  const database = getPrismaClient();
+  const sessionCutoff = new Date(now.getTime() - sessionGraceDays * 86_400_000);
+  const notificationCutoff = new Date(now.getTime() - notificationKeepDays * 86_400_000);
+
+  const [expiredSteam, expiredTwitch, expiredSessions, oldNotifications] = await Promise.all([
+    database.steamLinkNonce.findMany({ where: { expiresAt: { lt: now } }, select: { id: true }, take: batchSize }),
+    database.twitchLinkNonce.findMany({ where: { expiresAt: { lt: now } }, select: { id: true }, take: batchSize }),
+    database.session.findMany({ where: { expires: { lt: sessionCutoff } }, select: { id: true }, take: batchSize }),
+    database.discordNotification.findMany({ where: { sentAt: { lt: notificationCutoff } }, select: { id: true }, take: batchSize }),
+  ]);
+
+  const [steamRes, twitchRes, sessionRes, notifRes] = await Promise.all([
+    expiredSteam.length ? database.steamLinkNonce.deleteMany({ where: { id: { in: expiredSteam.map((row) => row.id) } } }) : Promise.resolve({ count: 0 }),
+    expiredTwitch.length ? database.twitchLinkNonce.deleteMany({ where: { id: { in: expiredTwitch.map((row) => row.id) } } }) : Promise.resolve({ count: 0 }),
+    expiredSessions.length ? database.session.deleteMany({ where: { id: { in: expiredSessions.map((row) => row.id) } } }) : Promise.resolve({ count: 0 }),
+    oldNotifications.length ? database.discordNotification.deleteMany({ where: { id: { in: oldNotifications.map((row) => row.id) } } }) : Promise.resolve({ count: 0 }),
+  ]);
+
+  return {
+    steamNonces: steamRes.count,
+    twitchNonces: twitchRes.count,
+    sessions: sessionRes.count,
+    notifications: notifRes.count,
+  };
+}

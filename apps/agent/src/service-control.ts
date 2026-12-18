@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { copyFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import type { AgentActionErrorCode, AgentServerAction, AgentServerActionResult, AgentUpdateStatus } from "@habitat/shared";
@@ -71,6 +72,7 @@ export class WindowsServiceController {
     }
 
     if (action === "stop") {
+      await archiveDragonwildsLog(server);
       const state = await this.getState(serviceName);
       if ((this.isPalworld(server) || server.key === "project-zomboid") && (await this.observe(server.processName, server.processCommandLineIncludes)).running) {
         await this.shutdownGame(server);
@@ -91,6 +93,7 @@ export class WindowsServiceController {
       return this.result(server.key, action, true, settled, "requested");
     }
 
+    await archiveDragonwildsLog(server);
     const state = await this.getState(serviceName);
     const process = await this.observe(server.processName, server.processCommandLineIncludes);
     if ((this.isPalworld(server) || server.key === "project-zomboid") && process.running) {
@@ -176,8 +179,20 @@ export class WindowsServiceController {
 }
 
 export class ServiceControlError extends Error {
-  constructor(readonly code: AgentActionErrorCode) {
-    super(code);
+  constructor(readonly code: AgentActionErrorCode, message?: string) {
+    super(message ?? code);
+  }
+}
+
+async function archiveDragonwildsLog(server: AgentServerConfiguration): Promise<void> {
+  if (server.key !== "dragonwilds" || !server.log?.path) return;
+  try {
+    const archiveRoot = path.join(process.env.ProgramData ?? "C:\\ProgramData", "The Habitat", "game-data", "dragonwilds-log-archive");
+    await mkdir(archiveRoot, { recursive: true });
+    const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\.\d+Z$/, "Z");
+    await copyFile(server.log.path, path.join(archiveRoot, `RSDragonwilds-${stamp}.log`));
+  } catch {
+    // Log archiving is best-effort and must never block a controlled stop/restart.
   }
 }
 

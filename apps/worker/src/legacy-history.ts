@@ -25,7 +25,36 @@ export async function importLegacyHistory(reader: LegacyHistoryReader): Promise<
       let failures = 0;
       let lastError: string | null = null;
       if (source.available) {
+        // Batch pre-filter already-imported rows whose identity has not been
+        // upgraded by Steam correlation, avoiding thousands of wasted transactions.
+        const existingEvidenceByKey = new Map<string, { providerKey: string; externalAccountId: string | null }>();
+        if (source.evidence.length > 0) {
+          const evidenceKeys = source.evidence.map((item) => `legacy:${server.id}:${source.kind}:${item.sourceRecordHash}`);
+          for (let offset = 0; offset < evidenceKeys.length; offset += 500) {
+            const rows = await db.legacyPlayerEvidence.findMany({
+              where: { dedupeKey: { in: evidenceKeys.slice(offset, offset + 500) } },
+              select: { dedupeKey: true, playerIdentity: { select: { providerKey: true, externalAccountId: true } } },
+            });
+            for (const row of rows) existingEvidenceByKey.set(row.dedupeKey, row.playerIdentity);
+          }
+        }
+        const existingEventsByKey = new Map<string, { providerKey: string; externalAccountId: string | null } | null>();
+        if (source.events.length > 0) {
+          const eventKeys = source.events.map((item) => `legacy-event:${server.id}:${source.kind}:${item.sourceRecordHash}`);
+          for (let offset = 0; offset < eventKeys.length; offset += 500) {
+            const rows = await db.serverEvent.findMany({
+              where: { dedupeKey: { in: eventKeys.slice(offset, offset + 500) } },
+              select: { dedupeKey: true, playerIdentity: { select: { providerKey: true, externalAccountId: true } } },
+            });
+            for (const row of rows) if (row.dedupeKey) existingEventsByKey.set(row.dedupeKey, row.playerIdentity);
+          }
+        }
+
         for (const item of source.evidence) {
+          const existingIdentity = existingEvidenceByKey.get(`legacy:${server.id}:${source.kind}:${item.sourceRecordHash}`);
+          if (existingIdentity && existingIdentity.providerKey === item.providerKey && (item.externalAccountId === null || existingIdentity.externalAccountId === item.externalAccountId)) {
+            continue;
+          }
           try {
             const outcome = await db.$transaction((transaction) => importEvidence(transaction, server, source.kind, source.label, item));
             await resolveEvaluationFailures("LEGACY_EVIDENCE", [item.sourceRecordHash], `${server.slug}:${source.kind}`);
@@ -43,6 +72,13 @@ export async function importLegacyHistory(reader: LegacyHistoryReader): Promise<
           }
         }
         for (const item of source.events) {
+          const existingKey = `legacy-event:${server.id}:${source.kind}:${item.sourceRecordHash}`;
+          if (existingEventsByKey.has(existingKey)) {
+            const existingIdentity = existingEventsByKey.get(existingKey);
+            if (existingIdentity && existingIdentity.providerKey === item.providerKey && (item.externalAccountId === null || existingIdentity.externalAccountId === item.externalAccountId)) {
+              continue;
+            }
+          }
           try {
             const created = await db.$transaction((transaction) => importHistoricalEvent(transaction, server, source.kind, source.label, item));
             await resolveEvaluationFailures("LEGACY_EVENT", [item.sourceRecordHash], `${server.slug}:${source.kind}`);
@@ -60,8 +96,13 @@ export async function importLegacyHistory(reader: LegacyHistoryReader): Promise<
       result.failed += failures;
       await recordCollectorSourceState(server.id, source, scannedAt, imported, lastError);
     }
-    const sourceKinds = history.sources.map((source) => source.kind);
-    await db.collectorSourceState.deleteMany({ where: { serverId: server.id, ...(sourceKinds.length ? { sourceKind: { notIn: sourceKinds } } : {}) } });
+    const configuredSources = history.sources.map((source) => ({ sourceKind: source.kind, label: source.label.slice(0, 120) }));
+    await db.collectorSourceState.deleteMany({
+      where: {
+        serverId: server.id,
+        ...(configuredSources.length ? { NOT: { OR: configuredSources } } : {}),
+      },
+    });
   }
   result.namesReconciled = await reconcileSteamIdentityNames();
   return result;
@@ -84,8 +125,8 @@ async function recordCollectorSourceState(
 ): Promise<void> {
   const recordsLastScan = source.available ? source.evidence.length + source.events.length : 0;
   const newestRecordAt = newestOccurrence(source);
+  const normalizedLabel = source.label.slice(0, 120);
   const state = {
-    label: source.label.slice(0, 120),
     available: source.available,
     truncated: source.truncated,
     lastScanAt: scannedAt,
@@ -99,8 +140,8 @@ async function recordCollectorSourceState(
   };
   try {
     await getPrismaClient().collectorSourceState.upsert({
-      where: { serverId_sourceKind: { serverId, sourceKind: source.kind } },
-      create: { serverId, sourceKind: source.kind, ...state, ...advanced },
+      where: { serverId_sourceKind_label: { serverId, sourceKind: source.kind, label: normalizedLabel } },
+      create: { serverId, sourceKind: source.kind, label: normalizedLabel, ...state, ...advanced },
       update: { ...state, ...advanced },
     });
   } catch (error) {
@@ -237,6 +278,9 @@ async function importHistoricalEvent(
       metadata: { sourceKind, sourceLabel, recovered: true },
     },
   });
+  await evaluateAchievementsForEvent(transaction, event.id);
+  await evaluateRecordsForEvent(transaction, event.id);
+  await processProgressionForEvent(transaction, event.id);
   if (item.eventType === "BOSS_KILLED" && isAnnounceableBossKill(new Date(item.occurredAt))) {
     await queueDiscordNotification(transaction, {
       serverEventId: event.id,

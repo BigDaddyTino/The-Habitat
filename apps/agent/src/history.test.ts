@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -186,6 +186,66 @@ test("Enshrouded parser derives a stable timestamp from the rotated log name and
   assert.equal(evidence.length, 1);
   assert.equal(evidence[0]?.externalAccountId, "76561198001429856");
   assert.equal(evidence[0]?.occurredAt, new Date(2026, 2, 29, 11, 35, 21, 127).toISOString());
+});
+
+test("Enshrouded parser uses real file mtime minus last uptime for both live and rotated logs without future shift", () => {
+  const log = [
+    "[I 00:00:00,117] Boot",
+    "[I 00:00:10,000] [online] Session accepted with peer (steamid:76561198001429856)",
+    "[I 00:00:29,398] [enshrouded] Close Log file",
+  ].join("\n");
+  const realLastWriteMs = Date.parse("2026-10-31T12:47:41.573Z");
+  const liveEvidence = parseLegacyHistory("ENSHROUDED_LOG", log, "C:\\Enshrouded\\logs\\enshrouded_server.log", realLastWriteMs);
+  const rotatedEvidence = parseLegacyHistory("ENSHROUDED_LOG", log, "C:\\Enshrouded\\logs\\backup\\enshrouded_server_2026-12-18T06-49-07.log", realLastWriteMs);
+  assert.equal(liveEvidence.length, 1);
+  assert.equal(rotatedEvidence.length, 1);
+  assert.equal(liveEvidence[0]?.occurredAt, new Date(realLastWriteMs - 29_398 + 10_000).toISOString());
+  assert.equal(rotatedEvidence[0]?.occurredAt, liveEvidence[0]?.occurredAt);
+  assert.equal(rotatedEvidence[0]?.sourceRecordHash, liveEvidence[0]?.sourceRecordHash);
+  assert.deepEqual(parseLegacyHistory("ENSHROUDED_LOG", log, "C:\\Enshrouded\\logs\\connection_log.txt", realLastWriteMs), []);
+});
+
+test("Project Zomboid Build 42 *_user.txt recovers joins, timed sessions without respawn double-counting, and verified deaths", async () => {
+  const b42 = [
+    '[31-10-26 21:16:43.962] 76561198001429856 "Tino" allowed to join.',
+    '[31-10-26 21:26:11.877] 76561198001429856 "Tino" fully connected (8197,11557,1).',
+    '[31-10-26 21:28:25.570] user Tino died at (8198,11556,0) (non pvp).',
+    '[31-10-26 21:35:02.691] 76561198001429856 "Tino" disconnected player (8198,11556,0).',
+    '[31-10-26 21:35:02.928] 76561198001429856 "Tino" fully connected (11835,6993,0).',
+    '[31-10-26 22:26:11.877] Connection disconnect index=0 guid=123 id=76561198001429856.',
+  ].join("\n");
+  const directory = await mkdtemp(path.join(tmpdir(), "habitat-pz-b42-"));
+  try {
+    const nested = path.join(directory, "logs_2026-10-31_21-03");
+    await mkdir(nested);
+    await writeFile(path.join(nested, "2026-10-31_21-03_user.txt"), b42);
+    const server = { key: "project-zomboid", displayName: "PZ", processName: "java", history: [{ kind: "PROJECT_ZOMBOID_LOG", label: "B42", path: directory, maxBytes: 1_048_576 }] } as AgentServerConfiguration;
+    const history = await readLegacyHistory(server);
+    const source = history.sources[0]!;
+    assert.equal(source.filesScanned, 1);
+    assert.equal(source.evidence.length, 1);
+    assert.equal(source.evidence[0]?.kind, "SESSION");
+    assert.equal(source.evidence[0]?.durationSeconds, 3_600);
+    assert.equal(source.evidence[0]?.displayName, "Tino");
+    assert.deepEqual(source.events.map((e) => e.eventType), ["PLAYER_JOINED", "PLAYER_DIED", "PLAYER_LEFT"]);
+    assert.equal(source.events[1]?.externalAccountId, "76561198001429856");
+    assert.equal(source.events[1]?.valueText, "died (non pvp)");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("Valheim parser flushes crashed sessions on restart banner and uses LIFO pairing", () => {
+  const items = parseLegacyHistory("VALHEIM_LOG", [
+    "08/10/2026 20:00:00: Got connection SteamID 76561198000000000",
+    "08/11/2026 09:00:00: Valheim version: 0.221.12 (network version 36)",
+    "08/12/2026 10:00:00: Got connection SteamID 76561198000000000",
+    "08/12/2026 10:30:00: Closing socket 76561198000000000",
+  ].join("\n"));
+  assert.equal(items.length, 2);
+  assert.equal(items[0]?.kind, "PARTICIPATION");
+  assert.equal(items[1]?.kind, "SESSION");
+  assert.equal(items[1]?.durationSeconds, 1_800);
 });
 
 test("7 Days to Die persistent roster recovers named Steam identities", () => {

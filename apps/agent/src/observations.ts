@@ -1,18 +1,46 @@
 import { execFile } from "node:child_process";
-import { open } from "node:fs/promises";
+import { open, stat, statfs } from "node:fs/promises";
 import { promisify } from "node:util";
-import path from "node:path";
 import { GameDig } from "gamedig";
 import { isStablePlayerProviderKey } from "./shared/agent.js";
 import type { AgentDiskObservation, AgentExecutableObservation, AgentLogObservation, AgentPlayerObservation, AgentProcessObservation, AgentQueryObservation } from "@habitat/shared";
 import type { AgentServerConfiguration } from "./config.js";
 
 const execFileAsync = promisify(execFile);
-const processLookupScript = "$name = $env:HABITAT_PROCESS_EXE; $needle = $env:HABITAT_PROCESS_COMMAND_LINE_INCLUDES; $processes = @(Get-CimInstance Win32_Process -Filter \"Name='$name'\" -ErrorAction SilentlyContinue); if ($needle) { $processes = @($processes | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 }) }; $items = @($processes | ForEach-Object { [PSCustomObject]@{ Id = $_.ProcessId; StartTime = if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().ToString('o') } else { $null }; WorkingSet64 = [double]$_.WorkingSetSize; CPU = ([double]$_.KernelModeTime + [double]$_.UserModeTime) / 10000000 } }); $items | ConvertTo-Json -Compress";
-const diskLookupScript = "$drive = $env:HABITAT_DISK_DRIVE; $disk = Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='$drive'\" | Select-Object FreeSpace,Size; $disk | ConvertTo-Json -Compress";
-const executableLookupScript = "$item = Get-Item -LiteralPath $env:HABITAT_EXECUTABLE_PATH -ErrorAction SilentlyContinue; if ($item) { [PSCustomObject]@{ Exists = $true; Version = $item.VersionInfo.FileVersion } | ConvertTo-Json -Compress }";
+const batchProcessLookupScript = "$processes = @(Get-CimInstance Win32_Process -ErrorAction Stop); $items = @($processes | ForEach-Object { [PSCustomObject]@{ Name = $_.Name; Id = $_.ProcessId; CommandLine = $_.CommandLine; StartTime = if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().ToString('o') } else { $null }; WorkingSet64 = [double]$_.WorkingSetSize; CPU = ([double]$_.KernelModeTime + [double]$_.UserModeTime) / 10000000 } }); $items | ConvertTo-Json -Compress";
+const executableVersionScript = "$item = Get-Item -LiteralPath $env:HABITAT_EXECUTABLE_PATH -ErrorAction SilentlyContinue; if ($item) { [PSCustomObject]@{ Version = $item.VersionInfo.FileVersion } | ConvertTo-Json -Compress }";
 
-type WindowsProcess = { Id: number; StartTime?: string; WorkingSet64?: number; CPU?: number };
+type WindowsProcess = { Name?: string; Id: number; CommandLine?: string | null; StartTime?: string; WorkingSet64?: number; CPU?: number };
+
+const PROCESS_SNAPSHOT_TTL_MS = 4_000;
+let cachedProcessSnapshot: { expiresAt: number; promise: Promise<WindowsProcess[]> } | null = null;
+const executableVersionCache = new Map<string, { mtimeMs: number; size: number; version: string | null }>();
+
+export function clearObservationCaches(): void {
+  cachedProcessSnapshot = null;
+  executableVersionCache.clear();
+}
+
+async function fetchWindowsProcessSnapshot(fresh: boolean): Promise<WindowsProcess[]> {
+  const now = Date.now();
+  if (!fresh && cachedProcessSnapshot && now < cachedProcessSnapshot.expiresAt) {
+    return cachedProcessSnapshot.promise;
+  }
+  const promise = execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", batchProcessLookupScript], {
+    timeout: 8_000,
+    maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true,
+  }).then(({ stdout }) => parseJsonArray<WindowsProcess>(stdout));
+
+  if (!fresh) {
+    const entry = { expiresAt: now + PROCESS_SNAPSHOT_TTL_MS, promise };
+    cachedProcessSnapshot = entry;
+    promise.catch(() => {
+      if (cachedProcessSnapshot === entry) cachedProcessSnapshot = null;
+    });
+  }
+  return promise;
+}
 
 export async function observeServer(server: AgentServerConfiguration): Promise<{ process: AgentProcessObservation; disk: AgentDiskObservation | null; executable: AgentExecutableObservation | null; query: AgentQueryObservation | null; log: AgentLogObservation | null }> {
   const [process, disk, executable, query, log] = await Promise.all([
@@ -27,92 +55,109 @@ export async function observeServer(server: AgentServerConfiguration): Promise<{
 
 export async function observeProcess(configuredProcessName: string, processCommandLineIncludes?: string, strict = false): Promise<AgentProcessObservation> {
   if (process.platform !== "win32") return emptyProcessObservation();
-  const executableName = configuredProcessName.toLowerCase().endsWith(".exe") ? configuredProcessName : `${configuredProcessName}.exe`;
+  const executableName = (configuredProcessName.toLowerCase().endsWith(".exe") ? configuredProcessName : `${configuredProcessName}.exe`).toLowerCase();
+  const needle = processCommandLineIncludes?.toLowerCase() ?? "";
+  let snapshot: WindowsProcess[];
   try {
-    const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", processLookupScript], {
-      timeout: 5_000,
-      windowsHide: true,
-      env: { ...process.env, HABITAT_PROCESS_EXE: executableName, HABITAT_PROCESS_COMMAND_LINE_INCLUDES: processCommandLineIncludes ?? "" },
-    });
-    const processes = parseJsonArray<WindowsProcess>(stdout);
-    if (processes.length === 0) return emptyProcessObservation();
-    const earliestStart = processes.map((item) => item.StartTime ? new Date(item.StartTime) : null).filter((item): item is Date => item !== null).sort((left, right) => left.getTime() - right.getTime())[0] ?? null;
-    return {
-      running: true,
-      processCount: processes.length,
-      pid: processes[0]?.Id ?? null,
-      startedAt: earliestStart?.toISOString() ?? null,
-      uptimeSeconds: earliestStart ? Math.max(0, Math.floor((Date.now() - earliestStart.getTime()) / 1_000)) : null,
-      memoryBytes: sumNullable(processes.map((item) => item.WorkingSet64)),
-      cpuSeconds: sumNullable(processes.map((item) => item.CPU)),
-    };
-  } catch {
-    if (strict) throw new Error("Process observation failed; refusing lifecycle control.");
-    return emptyProcessObservation();
+    snapshot = await fetchWindowsProcessSnapshot(strict);
+  } catch (error) {
+    // Propagate transient WMI/timeout failures so monitoring debounces into UNKNOWN
+    // instead of misclassifying an online server as DOWN_UNEXPECTEDLY.
+    throw new Error(strict ? "Process observation failed; refusing lifecycle control." : `Process observation failed: ${error instanceof Error ? error.message : String(error)}`);
   }
+  const processes = snapshot.filter((item) => {
+    if (!item.Name || item.Name.toLowerCase() !== executableName) return false;
+    if (!needle) return true;
+    return typeof item.CommandLine === "string" && item.CommandLine.toLowerCase().includes(needle);
+  });
+  if (processes.length === 0) return emptyProcessObservation();
+  const earliestStart = processes.map((item) => item.StartTime ? new Date(item.StartTime) : null).filter((item): item is Date => item !== null && !Number.isNaN(item.getTime())).sort((left, right) => left.getTime() - right.getTime())[0] ?? null;
+  return {
+    running: true,
+    processCount: processes.length,
+    pid: processes[0]?.Id ?? null,
+    startedAt: earliestStart?.toISOString() ?? null,
+    uptimeSeconds: earliestStart ? Math.max(0, Math.floor((Date.now() - earliestStart.getTime()) / 1_000)) : null,
+    memoryBytes: sumNullable(processes.map((item) => item.WorkingSet64)),
+    cpuSeconds: sumNullable(processes.map((item) => item.CPU)),
+  };
 }
 
-async function observeDisk(installPath: string): Promise<AgentDiskObservation> {
-  if (process.platform !== "win32") return { available: false, freeBytes: null, totalBytes: null };
-  const drive = path.parse(installPath).root.replace(/\\/g, "").replace(/\/$/, "");
-  if (!/^[A-Za-z]:$/.test(drive)) return { available: false, freeBytes: null, totalBytes: null };
+export async function observeDisk(installPath: string): Promise<AgentDiskObservation> {
   try {
-    const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", diskLookupScript], {
-      timeout: 5_000,
-      windowsHide: true,
-      env: { ...process.env, HABITAT_DISK_DRIVE: drive },
-    });
-    const value = parseSingleJson<{ FreeSpace?: number; Size?: number }>(stdout);
-    return value && Number.isFinite(value.FreeSpace) && Number.isFinite(value.Size)
-      ? { available: true, freeBytes: value.FreeSpace ?? null, totalBytes: value.Size ?? null }
+    const info = await statfs(installPath);
+    const totalBytes = Number(info.blocks) * Number(info.bsize);
+    const freeBytes = Number(info.bavail) * Number(info.bsize);
+    return Number.isFinite(freeBytes) && Number.isFinite(totalBytes) && totalBytes > 0
+      ? { available: true, freeBytes, totalBytes }
       : { available: false, freeBytes: null, totalBytes: null };
   } catch {
     return { available: false, freeBytes: null, totalBytes: null };
   }
 }
 
-async function observeExecutable(executablePath: string): Promise<AgentExecutableObservation> {
-  if (process.platform !== "win32") return { available: false, version: null };
+export async function observeExecutable(executablePath: string): Promise<AgentExecutableObservation> {
   try {
-    const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", executableLookupScript], {
-      timeout: 5_000,
-      windowsHide: true,
-      env: { ...process.env, HABITAT_EXECUTABLE_PATH: executablePath },
-    });
-    const value = parseSingleJson<{ Exists?: boolean; Version?: string }>(stdout);
-    return { available: value?.Exists === true, version: value?.Version?.trim() || null };
+    const fileStats = await stat(executablePath);
+    if (!fileStats.isFile()) return { available: false, version: null };
+    const cached = executableVersionCache.get(executablePath);
+    if (cached && cached.mtimeMs === fileStats.mtimeMs && cached.size === fileStats.size) {
+      return { available: true, version: cached.version };
+    }
+    let version: string | null = null;
+    if (process.platform === "win32") {
+      try {
+        const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", executableVersionScript], {
+          timeout: 5_000,
+          windowsHide: true,
+          env: { ...process.env, HABITAT_EXECUTABLE_PATH: executablePath },
+        });
+        const value = parseSingleJson<{ Version?: string }>(stdout);
+        version = value?.Version?.trim() || null;
+      } catch {
+        version = null;
+      }
+    }
+    executableVersionCache.set(executablePath, { mtimeMs: fileStats.mtimeMs, size: fileStats.size, version });
+    return { available: true, version };
   } catch {
+    executableVersionCache.delete(executablePath);
     return { available: false, version: null };
   }
+}
+
+export function buildGameDigQueryOptions(query: NonNullable<AgentServerConfiguration["query"]>) {
+  return {
+    type: query.type as never,
+    host: query.host,
+    port: query.port,
+    socketTimeout: query.timeoutMs,
+    requestPlayers: query.type === "palworld",
+    requestRules: false,
+    ...(query.type === "palworld" ? { username: "admin", password: process.env.HABITAT_PALWORLD_ADMIN_PASSWORD?.trim() } : {}),
+  };
 }
 
 async function observeGameQuery(server: AgentServerConfiguration): Promise<AgentQueryObservation> {
   const query = server.query;
   if (!query) return { attempted: false, reachable: null, pingMs: null, playerCount: null, maxPlayers: null, version: null, players: null };
   try {
-    const result = await GameDig.query({
-      type: query.type as never,
-      host: query.host,
-      port: query.port,
-      socketTimeout: query.timeoutMs,
-      ...(query.type === "palworld" ? { username: "admin", password: process.env.HABITAT_PALWORLD_ADMIN_PASSWORD?.trim() } : {}),
-    });
+    const result = await GameDig.query(buildGameDigQueryOptions(query));
     return {
       attempted: true,
       reachable: true,
       pingMs: Number.isFinite(result.ping) ? result.ping : null,
       playerCount: query.playerCountSupported && Number.isFinite(result.numplayers) ? result.numplayers : null,
-      maxPlayers: query.playerCountSupported ? result.maxplayers : null,
+      maxPlayers: query.playerCountSupported && Number.isFinite(result.maxplayers) ? result.maxplayers : null,
       version: result.version || null,
       players: query.type === "palworld" ? parsePalworldPlayers(result.players) : null,
-      ...(query.type === "palworld" && "gameDataEnabled" in query && query.gameDataEnabled ? { knownPlayers: await observePalworldKnownPlayers(query.host, query.port, query.timeoutMs) } : {}),
     };
   } catch {
     return { attempted: true, reachable: false, pingMs: null, playerCount: null, maxPlayers: null, version: null, players: null };
   }
 }
 
-async function observePalworldKnownPlayers(host: string, port: number | undefined, timeoutMs: number) {
+export async function observePalworldKnownPlayers(host: string, port: number | undefined, timeoutMs: number): Promise<AgentPlayerObservation[] | null> {
   const password = process.env.HABITAT_PALWORLD_ADMIN_PASSWORD?.trim();
   if (!password || !port) return null;
   try {
@@ -146,17 +191,21 @@ export function parsePalworldKnownPlayers(value: unknown): AgentPlayerObservatio
 }
 
 export function parsePalworldPlayers(players: Array<{ name?: unknown; raw?: unknown }>): AgentPlayerObservation[] | null {
+  if (!Array.isArray(players)) return null;
   const parsed: AgentPlayerObservation[] = [];
   const providerKeys = new Set<string>();
   for (const player of players) {
     const raw = isRecord(player.raw) ? player.raw : null;
     const providerKey = typeof raw?.playerId === "string" ? raw.playerId.trim() : "";
     const displayName = typeof player.name === "string" ? player.name.trim() : typeof raw?.name === "string" ? raw.name.trim() : "";
-    if (!isStablePlayerProviderKey(providerKey) || displayName.length < 1 || displayName.length > 80 || providerKeys.has(providerKey)) return null;
+    if (!isStablePlayerProviderKey(providerKey) || displayName.length < 1 || displayName.length > 80 || providerKeys.has(providerKey)) continue;
     providerKeys.add(providerKey);
     const steamId = extractSteamId64(raw, providerKey);
     parsed.push({ providerKey, displayName, ...(steamId ? { externalProvider: "STEAM" as const, externalAccountId: steamId } : {}) });
   }
+  // If players are present on the server but every entry was mid-login/malformed,
+  // return null rather than an empty list that would fabricate PLAYER_LEFT events.
+  if (players.length > 0 && parsed.length === 0) return null;
   return parsed.sort((left, right) => left.providerKey.localeCompare(right.providerKey));
 }
 

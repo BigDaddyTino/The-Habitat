@@ -1,7 +1,7 @@
 import { HabitatAgentClient } from "./agent-client.js";
 import { loadWorkerConfiguration } from "./config.js";
 import { initialCycleLogState, nextCycleLog } from "./cycle-log.js";
-import { pruneServerMetrics } from "./retention.js";
+import { pruneExpiredAuthAndNotifications, pruneServerMetrics } from "./retention.js";
 import { createPostgresMonitoringRepository, runMonitoringCycle } from "./monitoring.js";
 import { getPrismaClient } from "@habitat/db/client";
 import { startDiscordBot } from "./discord-bot.js";
@@ -27,6 +27,7 @@ export { runMonitoringCycle } from "./monitoring.js";
 export { workerVersion } from "./version.js";
 
 export const workerPhase = "live-monitoring-ready";
+const RETENTION_INTERVAL_MS = 3_600_000;
 
 async function main(): Promise<void> {
   const configuration = loadWorkerConfiguration();
@@ -40,8 +41,6 @@ async function main(): Promise<void> {
   // difference between "still connecting" and "did not start".
   let discordConnecting = true;
   let shuttingDown = false;
-  let nextHistoryScanAt = 0;
-  let nextProviderScanAt = 0;
   let cycleLogState = initialCycleLogState;
 
   const dispatchCommands = async () => {
@@ -65,7 +64,7 @@ async function main(): Promise<void> {
     }
   };
 
-  const run = async () => {
+  const runMonitoring = async () => {
     const result = await runMonitoringCycle(repository, agent);
     await beat(result);
     const identityRewards = await reconcilePendingIdentityRewards();
@@ -83,92 +82,96 @@ async function main(): Promise<void> {
     if (cycleLog.message) console.info(cycleLog.message);
     if (notifications?.enabled && (notifications.sent > 0 || notifications.failed > 0)) console.info(`Habitat Discord delivery: ${notifications.sent} sent, ${notifications.failed} failed.`);
     if (identityRewards > 0) console.info(`Habitat identity rewards: ${identityRewards} claimed identity histories reconciled.`);
-    if (Date.now() >= nextProviderScanAt) {
-      try {
-        const steam = await syncSteamEnrichment();
-        if (steam.enabled && (steam.profilesChecked > 0 || steam.librariesChecked > 0)) console.info(`Habitat Steam: ${steam.profilesUpdated}/${steam.profilesChecked} profiles and ${steam.librariesUpdated}/${steam.librariesChecked} libraries refreshed; ${steam.failed} deferred.`);
-        const achievements = await syncSteamAchievements();
-        if (achievements.enabled && achievements.checked > 0) console.info(`Habitat Steam achievements: ${achievements.updated}/${achievements.checked} app scans refreshed, ${achievements.unsupported} unsupported, ${achievements.privateProfiles} private, ${achievements.failed} failed${achievements.budgetExhausted ? ", daily budget exhausted" : ""}.`);
-      } catch (error) {
-        console.warn("Habitat Steam enrichment failed. Hosted monitoring remains available.");
-        console.error("[worker] Steam enrichment failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        const presence = await syncMarvelRivalsPresence();
-        const profiles = await syncMarvelRivalsProfiles();
-        const matches = await syncMarvelRivalsMatches();
-        if (presence.enabled && presence.playing > 0) console.info(`Habitat Marvel Rivals presence: ${presence.playing}/${presence.checked} linked members in game on Steam.`);
-        if (profiles.enabled && (profiles.checked > 0 || matches.checked > 0)) console.info(`Habitat Marvel Rivals: ${profiles.updated}/${profiles.checked} profiles refreshed and ${matches.matchesSeen} match rows observed across ${matches.checked} profiles; ${profiles.failed + matches.failed} deferred.`);
-      } catch (error) {
-        console.warn("Habitat Marvel Rivals refresh failed. Hosted monitoring remains available.");
-        console.error("[worker] Marvel Rivals refresh failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        // Live status is time-sensitive, so it rides the frequent provider scan.
-        // The module still honours its own Twitch poll interval internally.
-        const twitch = await syncTwitchLiveStatus();
-        if (twitch.enabled && twitch.polled > 0) console.info(`Habitat Twitch: ${twitch.live}/${twitch.polled} showcase channels live, ${twitch.started} broadcast${twitch.started === 1 ? "" : "s"} started, ${twitch.ended} ended, ${twitch.failed} deferred.`);
-      } catch (error) {
-        console.warn("Habitat Twitch live sync failed. Hosted monitoring remains available.");
-        console.error("[worker] Twitch live sync failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        const projected = await projectGameActivities();
-        if (projected.serverSources > 0 || projected.clubSources > 0) console.info(`Habitat activity projection: ${projected.activities} activities from ${projected.serverSources} hosted and ${projected.clubSources} Club Game sources.`);
-      } catch (error) {
-        console.warn("Habitat activity projection failed. Source evidence remains intact for replay.");
-        console.error("[worker] activity projection failed:", error instanceof Error ? error.message : String(error));
-      }
-      nextProviderScanAt = Date.now() + configuration.providerScanIntervalMs;
+  };
+
+  const runProviderSync = async () => {
+    try {
+      const steam = await syncSteamEnrichment();
+      if (steam.enabled && (steam.profilesChecked > 0 || steam.librariesChecked > 0)) console.info(`Habitat Steam: ${steam.profilesUpdated}/${steam.profilesChecked} profiles and ${steam.librariesUpdated}/${steam.librariesChecked} libraries refreshed; ${steam.failed} deferred.`);
+      const achievements = await syncSteamAchievements();
+      if (achievements.enabled && achievements.checked > 0) console.info(`Habitat Steam achievements: ${achievements.updated}/${achievements.checked} app scans refreshed, ${achievements.unsupported} unsupported, ${achievements.privateProfiles} private, ${achievements.failed} failed${achievements.budgetExhausted ? ", daily budget exhausted" : ""}.`);
+    } catch (error) {
+      console.warn("Habitat Steam enrichment failed. Hosted monitoring remains available.");
+      console.error("[worker] Steam enrichment failed:", error instanceof Error ? error.message : String(error));
     }
-    if (Date.now() >= nextHistoryScanAt) {
-      try {
-        const history = await importLegacyHistory(agent);
-        console.info(`Habitat legacy history: ${history.evidenceImported} evidence records, ${history.eventsImported} native events, ${history.sessionsImported} timed sessions, and ${history.namesReconciled} Steam persona names reconciled across ${history.servers} servers.`);
-      } catch (error) {
-        console.warn("Habitat legacy history scan failed. Live monitoring remains available.");
-        console.error("[worker] legacy history scan failed:", error instanceof Error ? error.message : String(error));
+    try {
+      const presence = await syncMarvelRivalsPresence();
+      const profiles = await syncMarvelRivalsProfiles();
+      const matches = await syncMarvelRivalsMatches();
+      if (presence.enabled && presence.playing > 0) console.info(`Habitat Marvel Rivals presence: ${presence.playing}/${presence.checked} linked members in game on Steam.`);
+      if (profiles.enabled && (profiles.checked > 0 || matches.checked > 0)) console.info(`Habitat Marvel Rivals: ${profiles.updated}/${profiles.checked} profiles refreshed and ${matches.matchesSeen} match rows observed across ${matches.checked} profiles; ${profiles.failed + matches.failed} deferred.`);
+    } catch (error) {
+      console.warn("Habitat Marvel Rivals refresh failed. Hosted monitoring remains available.");
+      console.error("[worker] Marvel Rivals refresh failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const twitch = await syncTwitchLiveStatus();
+      if (twitch.enabled && twitch.polled > 0) console.info(`Habitat Twitch: ${twitch.live}/${twitch.polled} showcase channels live, ${twitch.started} broadcast${twitch.started === 1 ? "" : "s"} started, ${twitch.ended} ended, ${twitch.failed} deferred.`);
+    } catch (error) {
+      console.warn("Habitat Twitch live sync failed. Hosted monitoring remains available.");
+      console.error("[worker] Twitch live sync failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const projected = await projectGameActivities();
+      if (projected.serverSources > 0 || projected.clubSources > 0) console.info(`Habitat activity projection: ${projected.activities} activities from ${projected.serverSources} hosted and ${projected.clubSources} Club Game sources.`);
+    } catch (error) {
+      console.warn("Habitat activity projection failed. Source evidence remains intact for replay.");
+      console.error("[worker] activity projection failed:", error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const runHistoryAndReconciliation = async () => {
+    try {
+      const history = await importLegacyHistory(agent);
+      console.info(`Habitat legacy history: ${history.evidenceImported} evidence records, ${history.eventsImported} native events, ${history.sessionsImported} timed sessions, and ${history.namesReconciled} Steam persona names reconciled across ${history.servers} servers.`);
+    } catch (error) {
+      console.warn("Habitat legacy history scan failed. Live monitoring remains available.");
+      console.error("[worker] legacy history scan failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const users = await reconcileProgression();
+      console.info(`Habitat progression: weekly rotation ready and ${users} member XP records reconciled.`);
+    } catch (error) {
+      console.warn("Habitat progression reconciliation failed. Live monitoring remains available.");
+      console.error("[worker] progression reconciliation failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const channels = await syncTwitchChannelMetadata();
+      if (channels.enabled && channels.checked > 0) console.info(`Habitat Twitch channels: ${channels.updated}/${channels.checked} channel profiles refreshed, ${channels.failed} deferred.`);
+    } catch (error) {
+      console.warn("Habitat Twitch channel refresh failed. Live stream status remains available.");
+      console.error("[worker] Twitch channel refresh failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const users = await reconcileAchievementCatalog();
+      console.info(`Habitat achievements: ${users} member catalogues reconciled.`);
+    } catch (error) {
+      console.warn("Habitat achievement reconciliation failed. Live monitoring remains available.");
+      console.error("[worker] achievement reconciliation failed:", error instanceof Error ? error.message : String(error));
+    }
+    try {
+      const records = await reconcileActivityRecordCatalog();
+      if (records.candidates > 0) console.info(`Habitat records: ${records.candidates} member candidates reconciled across ${records.definitions} activity-backed definitions.`);
+    } catch (error) {
+      console.warn("Habitat record reconciliation failed. Existing record holders remain available.");
+      console.error("[worker] record reconciliation failed:", error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const runRetention = async () => {
+    try {
+      const pruned = await pruneServerMetrics(configuration.metricRetentionDays);
+      if (pruned.deleted > 0) {
+        console.info(`Habitat retention: removed ${pruned.deleted.toLocaleString()} metric sample(s) older than ${configuration.metricRetentionDays} days${pruned.more ? "; more remain and the next pass continues" : ""}.`);
       }
-      try {
-        const users = await reconcileProgression();
-        console.info(`Habitat progression: weekly rotation ready and ${users} member XP records reconciled.`);
-      } catch (error) {
-        console.warn("Habitat progression reconciliation failed. Live monitoring remains available.");
-        console.error("[worker] progression reconciliation failed:", error instanceof Error ? error.message : String(error));
+      const authPruned = await pruneExpiredAuthAndNotifications();
+      const authTotal = authPruned.steamNonces + authPruned.twitchNonces + authPruned.sessions + authPruned.notifications;
+      if (authTotal > 0) {
+        console.info(`Habitat retention: pruned ${authPruned.steamNonces} Steam nonce(s), ${authPruned.twitchNonces} Twitch nonce(s), ${authPruned.sessions} expired session(s), and ${authPruned.notifications} old notification(s).`);
       }
-      try {
-        const channels = await syncTwitchChannelMetadata();
-        if (channels.enabled && channels.checked > 0) console.info(`Habitat Twitch channels: ${channels.updated}/${channels.checked} channel profiles refreshed, ${channels.failed} deferred.`);
-      } catch (error) {
-        console.warn("Habitat Twitch channel refresh failed. Live stream status remains available.");
-        console.error("[worker] Twitch channel refresh failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        const users = await reconcileAchievementCatalog();
-        console.info(`Habitat achievements: ${users} member catalogues reconciled.`);
-      } catch (error) {
-        console.warn("Habitat achievement reconciliation failed. Live monitoring remains available.");
-        console.error("[worker] achievement reconciliation failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        const records = await reconcileActivityRecordCatalog();
-        if (records.candidates > 0) console.info(`Habitat records: ${records.candidates} member candidates reconciled across ${records.definitions} activity-backed definitions.`);
-      } catch (error) {
-        console.warn("Habitat record reconciliation failed. Existing record holders remain available.");
-        console.error("[worker] record reconciliation failed:", error instanceof Error ? error.message : String(error));
-      }
-      try {
-        // Bounded history for the agent's metric samples. Nothing read them
-        // beyond the newest 48 per server, and nothing had ever deleted one.
-        const pruned = await pruneServerMetrics(configuration.metricRetentionDays);
-        if (pruned.deleted > 0) {
-          console.info(`Habitat retention: removed ${pruned.deleted.toLocaleString()} metric sample(s) older than ${configuration.metricRetentionDays} days${pruned.more ? "; more remain and the next scan continues" : ""}.`);
-        }
-      } catch (error) {
-        console.warn("Habitat metric retention failed. Monitoring is unaffected and the next scan retries.");
-        console.error("[worker] metric retention failed:", error instanceof Error ? error.message : String(error));
-      }
-      nextHistoryScanAt = Date.now() + configuration.historyScanIntervalMs;
+    } catch (error) {
+      console.warn("Habitat retention failed. Monitoring is unaffected and the next pass retries.");
+      console.error("[worker] retention failed:", error instanceof Error ? error.message : String(error));
     }
   };
 
@@ -187,8 +190,11 @@ async function main(): Promise<void> {
 
   if (runOnce) {
     try {
-      await run();
+      await runMonitoring();
       await dispatchCommands();
+      await runProviderSync();
+      await runHistoryAndReconciliation();
+      await runRetention();
       // A single pass never starts the gateway, so there is nothing to wait for.
       discordConnecting = false;
       await pulse();
@@ -199,32 +205,29 @@ async function main(): Promise<void> {
     return;
   }
 
-  let running = false;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      await run();
-    } catch (error) {
-      console.error("Habitat worker cycle failed without changing server state.");
-      console.error("[worker] monitoring cycle failed:", error instanceof Error ? error.message : String(error));
-    } finally {
-      running = false;
-    }
+  const createGuardedTick = (name: string, fn: () => Promise<void>) => {
+    let active = false;
+    return async () => {
+      if (active || shuttingDown) return;
+      active = true;
+      try {
+        await fn();
+      } catch (error) {
+        console.error(`[worker] ${name} failed:`, error instanceof Error ? error.message : String(error));
+      } finally {
+        active = false;
+      }
+    };
   };
-  let dispatching = false;
-  const dispatchTick = async () => {
-    if (dispatching) return;
-    dispatching = true;
-    try {
-      await dispatchCommands();
-    } catch (error) {
-      console.error("[worker] command dispatch cycle failed:", error instanceof Error ? error.message : String(error));
-    } finally {
-      dispatching = false;
-    }
-  };
-  await tick();
+
+  const monitoringTick = createGuardedTick("monitoring cycle", runMonitoring);
+  const dispatchTick = createGuardedTick("command dispatch cycle", dispatchCommands);
+  const pulseTick = createGuardedTick("pulse evaluation", pulse);
+  const providerTick = createGuardedTick("provider sync cycle", runProviderSync);
+  const historyTick = createGuardedTick("history & reconciliation cycle", runHistoryAndReconciliation);
+  const retentionTick = createGuardedTick("retention cycle", runRetention);
+
+  await monitoringTick();
   await dispatchTick();
   // Discord is an optional companion surface. Its gateway connection must never
   // delay the private agent's live monitoring and roster persistence.
@@ -237,28 +240,23 @@ async function main(): Promise<void> {
   }).finally(() => {
     discordConnecting = false;
   });
-  let pulsing = false;
-  const pulseTick = async () => {
-    if (pulsing) return;
-    pulsing = true;
-    try {
-      await pulse();
-    } catch (error) {
-      // Observability failing must never take monitoring down with it.
-      console.error("[worker] pulse evaluation failed:", error instanceof Error ? error.message : String(error));
-    } finally {
-      pulsing = false;
-    }
-  };
   await pulseTick();
-  const interval = setInterval(() => { void tick(); }, configuration.pollIntervalMs);
-  const dispatchInterval = setInterval(() => { void dispatchTick(); }, configuration.pollIntervalMs);
-  const pulseInterval = setInterval(() => { void pulseTick(); }, configuration.pulseIntervalMs);
+  // Kick off slower background loops without blocking the 15s monitoring & heartbeat timers.
+  void providerTick();
+  void historyTick();
+  void retentionTick();
+
+  const timers = [
+    setInterval(() => { void monitoringTick(); }, configuration.pollIntervalMs),
+    setInterval(() => { void dispatchTick(); }, configuration.pollIntervalMs),
+    setInterval(() => { void pulseTick(); }, configuration.pulseIntervalMs),
+    setInterval(() => { void providerTick(); }, configuration.providerScanIntervalMs),
+    setInterval(() => { void historyTick(); }, configuration.historyScanIntervalMs),
+    setInterval(() => { void retentionTick(); }, RETENTION_INTERVAL_MS),
+  ];
   const shutdown = () => {
     shuttingDown = true;
-    clearInterval(interval);
-    clearInterval(dispatchInterval);
-    clearInterval(pulseInterval);
+    for (const timer of timers) clearInterval(timer);
     discordBot?.stop();
     void telemetry.stop().finally(() => getPrismaClient().$disconnect().finally(() => process.exit(0)));
   };

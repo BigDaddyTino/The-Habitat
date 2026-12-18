@@ -50,7 +50,7 @@ import {
  * signal as stale when the worker's beat has stopped.
  */
 
-const db = getPrismaClient();
+const getDb = () => getPrismaClient();
 
 export type PulseCycleOptions = {
   agentUrl: URL;
@@ -76,20 +76,48 @@ export async function runPulseCycle(options: PulseCycleOptions): Promise<PulseCy
   const environment = options.environment ?? process.env;
   const now = options.now ?? new Date();
 
-  await repairOrphanedNotificationStates();
-  const verdicts: PulseVerdict[] = [];
-  verdicts.push(evaluateTunnel(await probeTunnel(environment)));
-  verdicts.push(...await evaluateServiceHeartbeats(now));
-  verdicts.push(evaluateAgent(await probeAgent(options.agentUrl, options.agentToken)));
-  verdicts.push(evaluateCollectors(await readCollectorFacts(), now, options.historyScanIntervalMs));
-  verdicts.push(evaluateBackup(await readBackupFact(environment), now));
-  verdicts.push(evaluateIngestionLag(await readIngestionLagFact(), now));
-  verdicts.push(evaluateEventVolume(await readEventVolumeFact(now)));
-  verdicts.push(evaluateDiscordProvider(await readDiscordFact(environment, options.discordStatus, options.discordConnecting, now)));
-  verdicts.push(evaluateTwitchProvider(await readTwitchFact(environment), now));
-  verdicts.push(evaluateAchievementFailures(await readEvaluationFailureFact(now)));
-  verdicts.push(evaluateClaimReconciliation(await readReconciliationFact(now)));
-  verdicts.push(evaluateCodexDrive(await readCodexDriveFact(environment), now));
+  const [
+    tunnelFact,
+    heartbeatVerdicts,
+    agentFact,
+    collectorFacts,
+    backupFact,
+    ingestionLagFact,
+    eventVolumeFact,
+    discordFact,
+    twitchFact,
+    evaluationFailureFact,
+    reconciliationFact,
+    codexDriveFact,
+  ] = await Promise.all([
+    probeTunnel(environment),
+    evaluateServiceHeartbeats(now),
+    probeAgent(options.agentUrl, options.agentToken),
+    readCollectorFacts(),
+    readBackupFact(environment),
+    readIngestionLagFact(),
+    readEventVolumeFact(now),
+    readDiscordFact(environment, options.discordStatus, options.discordConnecting, now),
+    readTwitchFact(environment),
+    readEvaluationFailureFact(now),
+    readReconciliationFact(now),
+    readCodexDriveFact(environment),
+  ]);
+
+  const verdicts: PulseVerdict[] = [
+    evaluateTunnel(tunnelFact),
+    ...heartbeatVerdicts,
+    evaluateAgent(agentFact),
+    evaluateCollectors(collectorFacts, now, options.historyScanIntervalMs),
+    evaluateBackup(backupFact, now),
+    evaluateIngestionLag(ingestionLagFact, now),
+    evaluateEventVolume(eventVolumeFact),
+    evaluateDiscordProvider(discordFact),
+    evaluateTwitchProvider(twitchFact, now),
+    evaluateAchievementFailures(evaluationFailureFact),
+    evaluateClaimReconciliation(reconciliationFact),
+    evaluateCodexDrive(codexDriveFact, now),
+  ];
 
   let changed = 0;
   let alerts = 0;
@@ -109,6 +137,7 @@ async function persistVerdict(verdict: PulseVerdict, now: Date): Promise<{ chang
   const definition = pulseSignalDefinition(verdict.key);
   if (!definition) throw new Error(`Pulse produced a verdict for an undefined signal: ${verdict.key}`);
 
+  const db = getDb();
   const previous = await db.pulseSignal.findUnique({ where: { key: verdict.key } });
   const changed = previous?.status !== verdict.status;
   // statusSince only moves on a real change, so "critical for three hours" stays
@@ -153,6 +182,7 @@ async function maybeAlert(verdict: PulseVerdict, notifiedStatus: PulseStatus | n
     : `🟢 **Habitat Pulse — ${definition.title} recovered**\n${verdict.summary}`;
 
   try {
+    const db = getDb();
     const queued = await db.$transaction(async (transaction) => queueDiscordNotification(transaction, {
       kind: "OPERATIONS_ALERT",
       // Keyed on the transition, so one persistent failure produces one alert.
@@ -173,24 +203,6 @@ async function maybeAlert(verdict: PulseVerdict, notifiedStatus: PulseStatus | n
     // An alert that cannot be queued must not stop the rest of the evaluation.
     console.error("[pulse] could not queue an operational alert:", error instanceof Error ? error.message : String(error));
     return false;
-  }
-}
-
-/**
- * Repairs notification markers written by an older Pulse build that counted a
- * notice as delivered even when no operations channel existed. A marker is
- * trusted only when the corresponding durable outbox row exists.
- */
-async function repairOrphanedNotificationStates(): Promise<void> {
-  const marked = await db.pulseSignal.findMany({
-    where: { notifiedStatus: { in: ["WARN", "CRITICAL"] } },
-    select: { key: true, notifiedStatus: true, statusSince: true },
-  });
-  for (const signal of marked) {
-    if (!signal.notifiedStatus) continue;
-    const suffix = `:pulse:${signal.key}:${signal.notifiedStatus}:${signal.statusSince.toISOString()}:OPERATIONS_ALERT`;
-    const evidence = await db.discordNotification.findFirst({ where: { kind: "OPERATIONS_ALERT", dedupeKey: { endsWith: suffix } }, select: { id: true } });
-    if (!evidence) await db.pulseSignal.update({ where: { key: signal.key }, data: { notifiedStatus: null, notifiedAt: null } });
   }
 }
 
@@ -232,7 +244,7 @@ async function probeTunnel(environment: NodeJS.ProcessEnv): Promise<TunnelFact> 
 }
 
 async function evaluateServiceHeartbeats(now: Date): Promise<PulseVerdict[]> {
-  const heartbeats = await db.serviceHeartbeat.findMany({ where: { service: { in: ["WEB", "WORKER"] } } });
+  const heartbeats = await getDb().serviceHeartbeat.findMany({ where: { service: { in: ["WEB", "WORKER"] } } });
   return (["WEB", "WORKER"] as const).map((service) => {
     const heartbeat = heartbeats.find((candidate) => candidate.service === service) ?? null;
     return evaluateHeartbeat({
@@ -255,9 +267,9 @@ async function probeAgent(agentUrl: URL, agentToken: string) {
 }
 
 async function readCollectorFacts(): Promise<CollectorFact[]> {
-  const servers = await db.gameServer.findMany({
+  const servers = await getDb().gameServer.findMany({
     where: { enabled: true },
-    select: { slug: true, collectorSources: { orderBy: { sourceKind: "asc" } } },
+    select: { slug: true, collectorSources: { orderBy: [{ sourceKind: "asc" }, { label: "asc" }] } },
     orderBy: { slug: "asc" },
   });
   return servers.flatMap<CollectorFact>((server) => server.collectorSources.map((state) => ({
@@ -405,7 +417,7 @@ const backfillDelayMs = 24 * 3_600_000;
 async function readIngestionLagFact() {
   // A bounded sample rather than an aggregate: the median of the newest events
   // describes current behaviour, and the query stays cheap on an indexed column.
-  const recent = await db.serverEvent.findMany({
+  const recent = await getDb().serverEvent.findMany({
     orderBy: { receivedAt: "desc" },
     take: 200,
     select: { occurredAt: true, receivedAt: true },
@@ -429,6 +441,7 @@ async function readIngestionLagFact() {
 }
 
 async function readEventVolumeFact(now: Date) {
+  const db = getDb();
   const baselineHours = pulseThresholds.volumeBaselineDays * 24;
   const baselineStart = new Date(now.getTime() - baselineHours * 3_600_000);
   const hourStart = new Date(now.getTime() - 3_600_000);
@@ -447,6 +460,7 @@ async function readEventVolumeFact(now: Date) {
 
 async function readDiscordFact(environment: NodeJS.ProcessEnv, status: DiscordBotStatus | null, connecting: boolean, now: Date) {
   if (!environment.DISCORD_BOT_TOKEN?.trim()) return { configured: false as const };
+  const db = getDb();
   const [deadLettered, queued, oldest, lastSent] = await Promise.all([
     db.discordNotification.count({ where: { sentAt: null, attempts: { gte: pulseThresholds.notificationDeadLetterAttempts } } }),
     db.discordNotification.count({ where: { sentAt: null, attempts: { lt: pulseThresholds.notificationDeadLetterAttempts } } }),
@@ -470,6 +484,7 @@ async function readTwitchFact(environment: NodeJS.ProcessEnv) {
     return { configured: false as const, reason: "The Twitch integration is not configured or has been switched off." };
   }
   const dailyBudget = parseRequestBudget(environment.TWITCH_DAILY_REQUEST_BUDGET, 5_000);
+  const db = getDb();
   const [channels, failing, newest, usage] = await Promise.all([
     db.twitchChannel.count(),
     db.twitchChannel.count({ where: { syncStatus: "ERROR" } }),
@@ -480,6 +495,7 @@ async function readTwitchFact(environment: NodeJS.ProcessEnv) {
 }
 
 async function readEvaluationFailureFact(now: Date) {
+  const db = getDb();
   const windowStart = new Date(now.getTime() - pulseThresholds.evaluationFailureWindowHours * 3_600_000);
   const [unresolvedInWindow, unresolvedTotal, newest] = await Promise.all([
     db.evaluationFailure.count({ where: { resolvedAt: null, occurredAt: { gte: windowStart } } }),
@@ -490,6 +506,7 @@ async function readEvaluationFailureFact(now: Date) {
 }
 
 async function readReconciliationFact(now: Date) {
+  const db = getDb();
   const stuckBefore = new Date(now.getTime() - pulseThresholds.reconciliationStuckMinutes * 60_000);
   const [stuck, oldest, exhausted, pendingClaims, lastFailure] = await Promise.all([
     db.identityRewardReconciliation.count({

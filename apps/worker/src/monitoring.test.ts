@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { AgentServerStatus, ServerState } from "@habitat/shared";
 import type { Prisma } from "@habitat/db/client";
-import { autoLinkVerifiedSteamIdentity, crossedWorldGatheringThreshold, runMonitoringCycle, worldGatheringCooldownMs, worldGatheringDedupeKey, type MonitoredServer, type MonitoringRepository } from "./monitoring.js";
+import { autoLinkVerifiedSteamIdentity, crossedWorldGatheringThreshold, parseDragonwildsTimestamp, runMonitoringCycle, worldGatheringCooldownMs, worldGatheringDedupeKey, type MonitoredServer, type MonitoringRepository } from "./monitoring.js";
 
 const valheim: MonitoredServer = { id: "server-1", slug: "valheim", displayName: "Valheim", gameType: "VALHEIM", desiredState: "ONLINE", actualState: "UNKNOWN", playerCount: null, playerPresenceInitialized: false, lastStateChangeAt: null };
 
@@ -32,15 +32,20 @@ const status: AgentServerStatus = {
   log: null,
 };
 
-test("a successful agent poll persists only registered agent worlds", async () => {
+test("a successful agent poll persists only registered agent worlds and skips CAS misses from observed count", async () => {
   const saved: string[] = [];
   const repository = fakeRepository({
-    findBySlug: async (slug) => slug === "valheim" ? valheim : null,
-    saveObservation: async (server) => { saved.push(server.slug); },
+    findBySlug: async (slug) => slug === "valheim" ? valheim : slug === "palworld" ? { ...valheim, id: "server-2", slug: "palworld" } : null,
+    saveObservation: async (server) => { saved.push(server.slug); return server.slug === "valheim"; },
   });
-  const result = await runMonitoringCycle(repository, { pollStatuses: async () => [{ key: "valheim", status }, { key: "unknown-world", status: { ...status, key: "unknown-world" } }] });
+  const result = await runMonitoringCycle(repository, { pollStatuses: async () => [{ key: "valheim", status }, { key: "palworld", status: { ...status, key: "palworld" } }, { key: "unknown-world", status: { ...status, key: "unknown-world" } }] });
   assert.deepEqual(result, { observed: 1, unknown: 0, ignored: 1, agentAvailable: true });
-  assert.deepEqual(saved, ["valheim"]);
+  assert.deepEqual(saved, ["valheim", "palworld"]);
+});
+
+test("parseDragonwildsTimestamp converts Unreal log timestamps to UTC Dates", () => {
+  assert.equal(parseDragonwildsTimestamp("2026.08.10-15.31.40:155")?.toISOString(), "2026-08-10T15:31:40.155Z");
+  assert.equal(parseDragonwildsTimestamp("not-a-timestamp"), null);
 });
 
 test("an unavailable agent marks only previously monitored worlds unknown after two consecutive failed cycles", async () => {

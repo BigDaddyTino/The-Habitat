@@ -603,6 +603,8 @@ model Session {
   userId       String   @db.Uuid
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expires])
 }
 
 model VerificationToken {
@@ -722,6 +724,7 @@ model ServerStatusHistory {
   server       GameServer   @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
   @@index([serverId, observedAt])
+  @@index([observedAt])
 }
 
 model ServerMetricSample {
@@ -739,6 +742,7 @@ model ServerMetricSample {
   server             GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
   @@index([serverId, observedAt])
+  @@index([observedAt])
 }
 
 model PlayerIdentity {
@@ -765,6 +769,8 @@ model PlayerIdentity {
 
   @@unique([gameType, providerKey])
   @@index([externalProvider, externalAccountId])
+  @@index([serverId, updatedAt])
+  @@index([userId])
 }
 
 model PlayerIdentityClaim {
@@ -1639,6 +1645,7 @@ model TwitchLinkNonce {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([expiresAt])
 }
 
 model SteamLinkNonce {
@@ -1651,6 +1658,7 @@ model SteamLinkNonce {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([expiresAt])
 }
 
 model RecordDefinition {
@@ -1745,6 +1753,8 @@ model ServerEvent {
   gameActivities       GameActivity[]
 
   @@index([serverId, occurredAt])
+  @@index([serverId, eventType])
+  @@index([gameType, occurredAt])
   @@index([eventType, occurredAt])
   @@index([playerIdentityId, occurredAt])
   /// Serves the live-event feed, which every open tab polls for the arrival
@@ -1942,6 +1952,7 @@ model DiscordNotification {
   gameActivity   GameActivity?           @relation(fields: [gameActivityId], references: [id], onDelete: Cascade)
 
   @@index([configId, sentAt, queuedAt])
+  @@index([sentAt])
   @@index([gameActivityId])
 }
 
@@ -2065,7 +2076,7 @@ model CollectorSourceState {
   lastError        String?    @db.VarChar(240)
   server           GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
-  @@id([serverId, sourceKind])
+  @@id([serverId, sourceKind, label])
   @@index([lastScanAt])
 }
 

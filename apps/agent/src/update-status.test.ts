@@ -32,6 +32,9 @@ test("update status is durable, validated, and exposed only through the authenti
     for (const invalid of ["{}", "x".repeat(4097), JSON.stringify({ ...completed, operationId: "not-a-uuid" }), JSON.stringify({ ...completed, phase: "MADE_UP" })]) {
       await writeFile(statusPath, invalid);
       await assert.rejects(readUpdateStatus(configured), /Update status is unavailable/);
+      const badResponse = await fetch(`${base}/v1/servers/valheim/update`, { headers });
+      assert.equal(badResponse.status, 503);
+      assert.deepEqual(await badResponse.json(), { error: "update_status_unavailable" });
     }
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

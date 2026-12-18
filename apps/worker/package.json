@@ -8,9 +8,9 @@
     "start": "tsx src/bootstrap.ts",
     "run-once": "tsx src/bootstrap.ts --once",
     "check:connections": "tsx src/connection-check.ts",
-    "reconcile-achievements": "tsx src/reconcile-achievements.ts",
-    "reconcile-identity-names": "tsx src/reconcile-identity-names.ts",
-    "cleanup-duplicate-joins": "tsx src/cleanup-duplicate-joins.ts",
+    "reconcile-achievements": "tsx scripts/reconcile-achievements.ts",
+    "reconcile-identity-names": "tsx scripts/reconcile-identity-names.ts",
+    "cleanup-duplicate-joins": "tsx scripts/cleanup-duplicate-joins.ts",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"

@@ -17,6 +17,7 @@ export type MonitoredServer = {
   playerCount: number | null;
   playerPresenceInitialized: boolean;
   lastStateChangeAt: Date | null;
+  lastSaveTimestamp?: string | null;
   revision?: Date;
   controlActive?: boolean;
 };
@@ -24,7 +25,7 @@ export type MonitoredServer = {
 export type MonitoringRepository = {
   findBySlug(slug: string): Promise<MonitoredServer | null>;
   findPreviouslyAgentMonitored(): Promise<MonitoredServer[]>;
-  saveObservation(server: MonitoredServer, status: AgentServerStatus, pollStartedAt?: Date): Promise<void>;
+  saveObservation(server: MonitoredServer, status: AgentServerStatus, pollStartedAt?: Date): Promise<boolean | void>;
   markAgentUnavailable(server: MonitoredServer, reason: string, observedAt: Date): Promise<void>;
 };
 
@@ -81,8 +82,8 @@ export async function runMonitoringCycle(repository: MonitoringRepository, agent
       continue;
     }
     consecutiveObservationFailures.delete(server.id);
-    await repository.saveObservation(server, entry.status, now);
-    observed += 1;
+    const committed = await repository.saveObservation(server, entry.status, now);
+    if (committed !== false) observed += 1;
   }
   return { observed, unknown, ignored, agentAvailable: true };
 }
@@ -119,7 +120,7 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
     async saveObservation(server, status, pollStartedAt) {
       const observedAt = parseObservedAt(status.observedAt);
       // A result collected before a completed command cannot reverse its intent.
-      if (server.revision && (pollStartedAt ?? observedAt) < server.revision) return;
+      if (server.revision && (pollStartedAt ?? observedAt) < server.revision) return false;
       const runningStreak = status.process.running ? (consecutiveRunningObservations.get(server.id) ?? 0) + 1 : 0;
       if (runningStreak > 0) consecutiveRunningObservations.set(server.id, runningStreak);
       else consecutiveRunningObservations.delete(server.id);
@@ -130,9 +131,6 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
       const stateChanged = server.actualState !== decision.state;
       const rawNamedPlayers = Array.isArray(status.query?.players) ? status.query.players : null;
       const namedPlayers = rawNamedPlayers?.every((player) => isStablePlayerProviderKey(player.providerKey)) ? rawNamedPlayers : null;
-      const palworldKnownPlayers = server.gameType === "PALWORLD" && Array.isArray(status.query?.knownPlayers)
-        ? status.query.knownPlayers.filter((player) => isStablePlayerProviderKey(player.providerKey))
-        : null;
       const details = {
         source: "HABITAT_AGENT",
         agentKey: status.key,
@@ -143,7 +141,7 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
         log: status.log,
         playerPresenceInitialized: server.playerPresenceInitialized || namedPlayers !== null,
       };
-      await db.$transaction(async (transaction) => {
+      return db.$transaction(async (transaction) => {
         // Compare-and-set while acquiring the row lock, before recording telemetry.
         const committed = await transaction.gameServer.updateMany({
           where: { id: server.id, ...(server.revision ? { updatedAt: server.revision } : {}) },
@@ -156,7 +154,7 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
             currentVersion: version ?? undefined,
           },
         });
-        if (committed.count !== 1) return;
+        if (committed.count !== 1) return false;
         await transaction.serverRuntimeState.upsert({
           where: { serverId: server.id },
           create: {
@@ -241,14 +239,15 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
             content: `The Great Hall is stirring: **${currentPlayerCount} players** are gathered in **${server.displayName}**.`,
           });
         }
-        if (status.log?.available && status.log.lastSaveAt) {
+        if (status.log?.available && status.log.lastSaveAt && status.log.lastSaveAt !== server.lastSaveTimestamp) {
+          const saveOccurredAt = parseDragonwildsTimestamp(status.log.lastSaveAt) ?? observedAt;
           await transaction.serverEvent.upsert({
             where: { dedupeKey: `dragonwilds-save:${server.id}:${status.log.lastSaveAt}` },
             create: {
               serverId: server.id,
               gameType: server.gameType as never,
               eventType: "WORLD_SAVED",
-              occurredAt: observedAt,
+              occurredAt: saveOccurredAt,
               source: "DRAGONWILDS_LOG",
               sourceConfidence: 100,
               dedupeKey: `dragonwilds-save:${server.id}:${status.log.lastSaveAt}`,
@@ -259,9 +258,6 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
         }
         if (namedPlayers !== null) {
           await synchronizeNamedPlayerPresence(transaction, server, namedPlayers, observedAt, server.gameType === "PALWORLD");
-        }
-        if (palworldKnownPlayers !== null) {
-          await synchronizePalworldKnownPlayers(transaction, server, palworldKnownPlayers, observedAt);
         }
         await transaction.serverMetricSample.create({
           data: {
@@ -277,6 +273,7 @@ export function createPostgresMonitoringRepository(db = getPrismaClient()): Moni
             source: "HABITAT_AGENT",
           },
         });
+        return true;
       });
     },
     async markAgentUnavailable(server, reason, observedAt) {
@@ -339,7 +336,22 @@ function shouldAnnounceTransition(eventType: NonNullable<ReturnType<typeof chron
 }
 
 function toMonitoredServer(server: { id: string; slug: string; displayName: string; gameType: string; desiredState: string; actualState: string; lastStateChangeAt: Date | null; updatedAt: Date; commands: Array<{ id: string }>; runtimeState: { details: unknown; playerCount?: number | null } | null }): MonitoredServer {
-  return { id: server.id, slug: server.slug, displayName: server.displayName, gameType: server.gameType, desiredState: server.desiredState as ServerState, actualState: server.actualState as ServerState, playerCount: server.runtimeState?.playerCount ?? null, playerPresenceInitialized: hasPlayerPresenceBaseline(server.runtimeState?.details), lastStateChangeAt: server.lastStateChangeAt, revision: server.updatedAt, controlActive: server.commands.length > 0 };
+  return { id: server.id, slug: server.slug, displayName: server.displayName, gameType: server.gameType, desiredState: server.desiredState as ServerState, actualState: server.actualState as ServerState, playerCount: server.runtimeState?.playerCount ?? null, playerPresenceInitialized: hasPlayerPresenceBaseline(server.runtimeState?.details), lastStateChangeAt: server.lastStateChangeAt, lastSaveTimestamp: extractLastSaveTimestamp(server.runtimeState?.details), revision: server.updatedAt, controlActive: server.commands.length > 0 };
+}
+
+export function parseDragonwildsTimestamp(value: string): Date | null {
+  const match = /^(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}):(\d{3})$/.exec(value.trim());
+  if (!match) return null;
+  const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6]), Number(match[7])));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function extractLastSaveTimestamp(details: unknown): string | null {
+  if (!details || typeof details !== "object" || Array.isArray(details)) return null;
+  const log = (details as { log?: unknown }).log;
+  if (!log || typeof log !== "object" || Array.isArray(log)) return null;
+  const value = (log as { lastSaveAt?: unknown }).lastSaveAt;
+  return typeof value === "string" ? value : null;
 }
 
 export const worldGatheringThreshold = 5;
@@ -396,23 +408,6 @@ async function synchronizeNamedPlayerPresence(transaction: PresenceTransaction, 
       await createPalworldPresenceEvent(transaction, server, presence, identity?.id ?? null, "PLAYER_LEFT", observedAt, presence.lastObservedAt, presence.firstObservedAt);
     }
     await transaction.serverPlayerPresence.update({ where: { serverId_providerKey: { serverId: server.id, providerKey: presence.providerKey } }, data: { present: false } });
-  }
-}
-
-async function synchronizePalworldKnownPlayers(transaction: PresenceTransaction, server: MonitoredServer, players: AgentPlayerObservation[], observedAt: Date) {
-  for (const player of players) {
-    const matched = player.externalProvider === "STEAM" && player.externalAccountId
-      ? await transaction.playerIdentity.findFirst({ where: { gameType: "PALWORLD", externalProvider: "STEAM", externalAccountId: player.externalAccountId }, select: { id: true } })
-      : null;
-    const identity = matched
-      ? await transaction.playerIdentity.update({ where: { id: matched.id }, data: { displayName: player.displayName, serverId: server.id }, select: { id: true, userId: true } })
-      : await transaction.playerIdentity.upsert({
-        where: { gameType_providerKey: { gameType: "PALWORLD", providerKey: player.providerKey } },
-        create: { gameType: "PALWORLD", providerKey: player.providerKey, displayName: player.displayName, serverId: server.id, ...(player.externalProvider === "STEAM" && player.externalAccountId ? { externalProvider: "STEAM" as const, externalAccountId: player.externalAccountId } : {}) },
-        update: { displayName: player.displayName, serverId: server.id, ...(player.externalProvider === "STEAM" && player.externalAccountId ? { externalProvider: "STEAM" as const, externalAccountId: player.externalAccountId } : {}) },
-        select: { id: true, userId: true },
-      });
-    if (!identity.userId && player.externalProvider === "STEAM" && player.externalAccountId) await autoLinkVerifiedSteamIdentity(transaction, identity.id, player.externalAccountId, observedAt);
   }
 }
 

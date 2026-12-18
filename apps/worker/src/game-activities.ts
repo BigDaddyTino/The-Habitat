@@ -4,6 +4,7 @@ import { evaluateAchievementsForActivity } from "./achievements.js";
 import { evaluateRecordsForActivity } from "./records.js";
 import { recordEvaluationFailure, resolveEvaluationFailures } from "./evaluation-failures.js";
 import { queueDiscordNotification } from "./discord-notifications.js";
+import { isAnnounceableBossKill } from "./legacy-history.js";
 
 const PROJECTOR_STARTED_AT = new Date();
 
@@ -33,7 +34,7 @@ export function activitySpecsForMatchParticipant(input: { result: string; kills:
 }
 
 async function projectServerEvent(transaction: Prisma.TransactionClient, event: { id: string; gameType: string; eventType: string; occurredAt: Date; receivedAt: Date; valueNumber: number | null; valueText: string | null; source: string; sourceConfidence: number; actorText: string | null; server: { displayName: string }; playerIdentity: { userId: string | null } | null }) {
-  if (event.eventType === "BOSS_KILLED" && event.sourceConfidence === 100 && event.receivedAt >= PROJECTOR_STARTED_AT) {
+  if (event.eventType === "BOSS_KILLED" && event.sourceConfidence === 100 && isAnnounceableBossKill(event.occurredAt)) {
     await queueDiscordNotification(transaction, {
       serverEventId: event.id,
       kind: "BOSS_KILLED",
@@ -41,6 +42,7 @@ async function projectServerEvent(transaction: Prisma.TransactionClient, event: 
     });
   }
   if (!event.playerIdentity?.userId) return 0;
+  const suppressHistorical = event.receivedAt < PROJECTOR_STARTED_AT || !isAnnounceableBossKill(event.occurredAt);
   const specs = activitySpecsForServerEvent(event.eventType, event.valueNumber);
   for (const spec of specs) {
     const activity = await transaction.gameActivity.upsert({
@@ -48,8 +50,8 @@ async function projectServerEvent(transaction: Prisma.TransactionClient, event: 
       create: { userId: event.playerIdentity.userId, gameKey: event.gameType, activityType: spec.activityType, occurredAt: event.occurredAt, source: event.source.slice(0, 40), sourceConfidence: event.sourceConfidence, valueNumber: spec.valueNumber, valueText: spec.valueText ?? event.valueText?.slice(0, 200), metadata: spec.metadata, sourceServerEventId: event.id, dedupeKey: `activity:server:${event.id}:${spec.activityType}` },
       update: {},
     });
-    await evaluateAchievementsForActivity(transaction, activity.id, { suppressNotifications: event.receivedAt < PROJECTOR_STARTED_AT });
-    await evaluateRecordsForActivity(transaction, activity.id, { suppressNotifications: event.receivedAt < PROJECTOR_STARTED_AT });
+    await evaluateAchievementsForActivity(transaction, activity.id, { suppressNotifications: suppressHistorical });
+    await evaluateRecordsForActivity(transaction, activity.id, { suppressNotifications: suppressHistorical });
   }
   return specs.length;
 }

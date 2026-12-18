@@ -3,18 +3,44 @@ import { open, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { AgentLegacyHistory, AgentLegacyHistorySource, AgentLegacyPlayerEvent, AgentLegacyPlayerEvidence } from "@habitat/shared";
 import type { AgentServerConfiguration } from "./config.js";
+import { observePalworldKnownPlayers } from "./observations.js";
 
 const steamIdPattern = /\b(?:steam[_ :])?(7656119\d{10})\b/i;
 const relevantSteamLine = /\b(join(?:ed|ing)?|connect(?:ed|ion|ing)?|login|log in|authenticated|player[ _-]?id)\b/i;
 const valheimJoin = /\bGot connection SteamID\s+(7656119\d{10})\b/i;
 const valheimLeave = /\bClosing socket\s+(7656119\d{10})\b/i;
 const valheimCharacterSpawn = /\bGot character ZDOID from (.{1,80}?) : -?\d+:-?\d+/i;
+const valheimRestartBanner = /\b(?:Valheim version:|Game server connected\b|BepInExPack Valheim\b)/i;
 const valheimSpawnPairWindowMs = 120_000;
+const maxSessionSeconds = 7 * 24 * 60 * 60;
 
 export async function readLegacyHistory(server: AgentServerConfiguration): Promise<AgentLegacyHistory> {
   const parsedSources = await Promise.all((server.history ?? []).map(readSource));
+  if (server.query?.type === "palworld" && "gameDataEnabled" in server.query && server.query.gameDataEnabled) {
+    parsedSources.push(await readPalworldGameDataSource(server.query.host, server.query.port, server.query.timeoutMs));
+  }
   const sources = server.key === "valheim" ? correlateValheimSteamIdentities(parsedSources) : parsedSources;
   return { key: server.key, scannedAt: new Date().toISOString(), sources };
+}
+
+async function readPalworldGameDataSource(host: string, port: number | undefined, timeoutMs: number): Promise<AgentLegacyHistorySource> {
+  const players = await observePalworldKnownPlayers(host, port, timeoutMs);
+  if (!players) {
+    return { kind: "PALWORLD_GAME_DATA", label: "Palworld world actors", available: false, truncated: false, filesScanned: 0, evidence: [], events: [] };
+  }
+  const observedAt = new Date().toISOString();
+  const evidence: AgentLegacyPlayerEvidence[] = players.map((player) => ({
+    kind: "PARTICIPATION",
+    providerKey: player.providerKey,
+    displayName: player.displayName,
+    externalProvider: player.externalProvider ?? null,
+    externalAccountId: player.externalAccountId ?? null,
+    occurredAt: observedAt,
+    endedAt: null,
+    durationSeconds: null,
+    sourceRecordHash: hashRecord(`palworld-actor:${player.providerKey}`),
+  }));
+  return { kind: "PALWORLD_GAME_DATA", label: "Palworld world actors", available: true, truncated: false, filesScanned: 1, evidence, events: [] };
 }
 
 async function readSource(configuration: NonNullable<AgentServerConfiguration["history"]>[number]): Promise<AgentLegacyHistorySource> {
@@ -37,7 +63,7 @@ async function readSource(configuration: NonNullable<AgentServerConfiguration["h
       if (startOffset > 0) contents = contents.replace(/^[^\r\n]*(?:\r?\n|$)/, "");
       remainingBytes -= bytesToRead;
       filesScanned += 1;
-      const parsed = parseSource(configuration.kind, contents, file.path);
+      const parsed = parseSource(configuration.kind, contents, file.path, file.modifiedAt);
       evidence.push(...parsed.evidence);
       events.push(...parsed.events);
       if (evidence.length >= 5_000 || events.length >= 5_000) { truncated = true; break; }
@@ -48,18 +74,25 @@ async function readSource(configuration: NonNullable<AgentServerConfiguration["h
   }
 }
 
-async function resolveSourceFiles(configuredPath: string): Promise<Array<{ path: string; size: number; modifiedAt: number }>> {
+async function resolveSourceFiles(configuredPath: string, maxDepth = 3): Promise<Array<{ path: string; size: number; modifiedAt: number }>> {
   const sourceStats = await stat(configuredPath);
   if (sourceStats.isFile()) return [{ path: configuredPath, size: sourceStats.size, modifiedAt: sourceStats.mtimeMs }];
   if (!sourceStats.isDirectory()) return [];
-  const entries = await readdir(configuredPath, { withFileTypes: true });
-  const files = await Promise.all(entries
-    .filter((entry) => entry.isFile() && /\.(?:log|txt|jsonl)$/i.test(entry.name))
-    .map(async (entry) => {
-      const filePath = path.join(configuredPath, entry.name);
-      const fileStats = await stat(filePath);
-      return { path: filePath, size: fileStats.size, modifiedAt: fileStats.mtimeMs };
-    }));
+  const files: Array<{ path: string; size: number; modifiedAt: number }> = [];
+  const walk = async (directory: string, depth: number) => {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (depth < maxDepth) await walk(entryPath, depth + 1);
+        continue;
+      }
+      if (!entry.isFile() || !/\.(?:log|txt|jsonl)$/i.test(entry.name)) continue;
+      const fileStats = await stat(entryPath);
+      files.push({ path: entryPath, size: fileStats.size, modifiedAt: fileStats.mtimeMs });
+    }
+  };
+  await walk(configuredPath, 0);
   return files.sort((left, right) => right.modifiedAt - left.modifiedAt || right.path.localeCompare(left.path));
 }
 
@@ -131,22 +164,23 @@ export function correlateValheimSteamIdentities(sources: AgentLegacyHistorySourc
     : source);
 }
 
-export function parseLegacyHistory(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string): AgentLegacyPlayerEvidence[] {
-  return dedupeEvidence(parseSource(kind, contents, sourcePath).evidence);
+export function parseLegacyHistory(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string, fileModifiedAtMs?: number): AgentLegacyPlayerEvidence[] {
+  return dedupeEvidence(parseSource(kind, contents, sourcePath, fileModifiedAtMs).evidence);
 }
 
-export function parseLegacyHistoryEvents(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string): AgentLegacyPlayerEvent[] {
-  return dedupeEvents(parseSource(kind, contents, sourcePath).events);
+export function parseLegacyHistoryEvents(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string, fileModifiedAtMs?: number): AgentLegacyPlayerEvent[] {
+  return dedupeEvents(parseSource(kind, contents, sourcePath, fileModifiedAtMs).events);
 }
 
-function parseSource(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string): { evidence: AgentLegacyPlayerEvidence[]; events: AgentLegacyPlayerEvent[] } {
+function parseSource(kind: AgentLegacyHistorySource["kind"], contents: string, sourcePath?: string, fileModifiedAtMs?: number): { evidence: AgentLegacyPlayerEvidence[]; events: AgentLegacyPlayerEvent[] } {
   if (kind === "HABITAT_CHRONICLE_LOG") return parseHabitatChronicleLog(contents);
   if (kind === "PROJECT_ZOMBOID_LOG") return parseProjectZomboidLog(contents);
-  if (kind === "ENSHROUDED_LOG") return parseEnshroudedLog(contents, sourcePath);
+  if (kind === "ENSHROUDED_LOG") return parseEnshroudedLog(contents, sourcePath, fileModifiedAtMs);
   if (kind === "SEVEN_DAYS_PLAYERS_XML") return parseSevenDaysPlayersXml(contents);
   if (kind === "DRAGONWILDS_LOG") return parseDragonwildsHistoryLog(contents);
   if (kind === "VALHEIM_LOG") return { evidence: parseValheimLog(contents), events: [] };
   if (kind === "HABITAT_SESSION_JSONL") return { evidence: parseSessionJsonl(contents), events: [] };
+  if (kind === "PALWORLD_GAME_DATA") return { evidence: [], events: [] };
   return { evidence: parseSteamPlatformLog(contents), events: [] };
 }
 
@@ -208,42 +242,156 @@ function parseLocalDateTime(value: string) {
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
+function parseZomboidTimestamp(day: string, month: string, year: string, hour: string, minute: string, second: string): string | null {
+  const parsed = new Date(2000 + Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
 function parseProjectZomboidLog(contents: string): { evidence: AgentLegacyPlayerEvidence[]; events: AgentLegacyPlayerEvent[] } {
   const evidence: AgentLegacyPlayerEvidence[] = [];
   const events: AgentLegacyPlayerEvent[] = [];
+  const openSessions = new Map<string, { occurredAt: string; displayName: string; record: string }>();
+  const nameToSteam = new Map<string, { steamId: string; displayName: string }>();
+
   for (const line of contents.split(/\r?\n/)) {
-    if (!line.includes('"client-connect"')) continue;
-    const match = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}].*\bsteam-id=(7656119\d{10})\b.*\busername="([^"]{1,80})"/i.exec(line);
-    if (!match) continue;
-    const [, day, month, year, hour, minute, second, steamId, rawName] = match;
-    if (!day || !month || !year || !hour || !minute || !second || !steamId || !rawName) continue;
-    const displayName = rawName.trim();
-    if (!isSafeDisplayName(displayName) || displayName === "null") continue;
-    const parsed = new Date(2000 + Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
-    if (Number.isNaN(parsed.getTime())) continue;
-    const occurredAt = parsed.toISOString();
-    const sourceRecordHash = hashRecord(line);
-    const item = { ...makeEvidence("PARTICIPATION", steamId, occurredAt, null, null, line), displayName };
-    evidence.push(item);
-    events.push({ eventType: "PLAYER_JOINED", providerKey: steamId, displayName, externalProvider: "STEAM", externalAccountId: steamId, occurredAt, valueText: null, sourceRecordHash });
+    // Legacy Build 41 DebugLog-server format
+    if (line.includes('"client-connect"')) {
+      const match = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}].*\bsteam-id=(7656119\d{10})\b.*\busername="([^"]{1,80})"/i.exec(line);
+      if (!match) continue;
+      const [, day, month, year, hour, minute, second, steamId, rawName] = match;
+      if (!day || !month || !year || !hour || !minute || !second || !steamId || !rawName) continue;
+      const displayName = rawName.trim();
+      if (!isSafeDisplayName(displayName) || displayName === "null") continue;
+      const occurredAt = parseZomboidTimestamp(day, month, year, hour, minute, second);
+      if (!occurredAt) continue;
+      const sourceRecordHash = hashRecord(line);
+      evidence.push({ ...makeEvidence("PARTICIPATION", steamId, occurredAt, null, null, line), displayName });
+      events.push({ eventType: "PLAYER_JOINED", providerKey: steamId, displayName, externalProvider: "STEAM", externalAccountId: steamId, occurredAt, valueText: null, sourceRecordHash });
+      continue;
+    }
+
+    // Build 42 *_user.txt: allowed to join (records verified name -> SteamID64 mapping)
+    const allowed = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}]\s+(7656119\d{10})\s+"([^"]{1,80})"\s+allowed to join\./i.exec(line);
+    if (allowed) {
+      const steamId = allowed[7];
+      const displayName = allowed[8]?.trim() ?? "";
+      if (steamId && isSafeDisplayName(displayName) && displayName !== "null") {
+        nameToSteam.set(displayName.toLocaleLowerCase("en-US"), { steamId, displayName });
+      }
+      continue;
+    }
+
+    // Build 42 *_user.txt: fully connected (opens session unless player already connected and merely respawned after death)
+    const connected = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}]\s+(7656119\d{10})\s+"([^"]{1,80})"\s+fully connected\b/i.exec(line);
+    if (connected) {
+      const [, day, month, year, hour, minute, second, steamId, rawName] = connected;
+      if (!day || !month || !year || !hour || !minute || !second || !steamId || !rawName) continue;
+      const displayName = rawName.trim();
+      if (!isSafeDisplayName(displayName) || displayName === "null") continue;
+      const occurredAt = parseZomboidTimestamp(day, month, year, hour, minute, second);
+      if (!occurredAt) continue;
+      nameToSteam.set(displayName.toLocaleLowerCase("en-US"), { steamId, displayName });
+      if (!openSessions.has(steamId)) {
+        openSessions.set(steamId, { occurredAt, displayName, record: line });
+        events.push({ eventType: "PLAYER_JOINED", providerKey: steamId, displayName, externalProvider: "STEAM", externalAccountId: steamId, occurredAt, valueText: null, sourceRecordHash: hashRecord(line) });
+      }
+      continue;
+    }
+
+    // Build 42 *_user.txt: true network disconnect (closes session & emits verified SESSION playtime + PLAYER_LEFT)
+    const disconnected = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}]\s+Connection disconnect\b.*\bid=(7656119\d{10})\b/i.exec(line);
+    if (disconnected) {
+      const [, day, month, year, hour, minute, second, steamId] = disconnected;
+      if (!day || !month || !year || !hour || !minute || !second || !steamId) continue;
+      const occurredAt = parseZomboidTimestamp(day, month, year, hour, minute, second);
+      if (!occurredAt) continue;
+      const opened = openSessions.get(steamId);
+      if (!opened) continue;
+      openSessions.delete(steamId);
+      const durationSeconds = Math.floor((new Date(occurredAt).getTime() - new Date(opened.occurredAt).getTime()) / 1_000);
+      if (durationSeconds >= 0 && durationSeconds <= maxSessionSeconds) {
+        evidence.push({ ...makeEvidence("SESSION", steamId, opened.occurredAt, occurredAt, durationSeconds, `${opened.record}\n${line}`), displayName: opened.displayName });
+        events.push({ eventType: "PLAYER_LEFT", providerKey: steamId, displayName: opened.displayName, externalProvider: "STEAM", externalAccountId: steamId, occurredAt, valueText: null, sourceRecordHash: hashRecord(line) });
+      } else {
+        evidence.push({ ...makeEvidence("PARTICIPATION", steamId, opened.occurredAt, null, null, opened.record), displayName: opened.displayName });
+      }
+      continue;
+    }
+
+    // Build 42 *_user.txt: verified player death
+    const died = /^\[(\d{2})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.\d{3}]\s+user\s+(.{1,80}?)\s+died at\s+\([^)]+\)(?:\s+\(([^)]+)\))?/i.exec(line);
+    if (died) {
+      const [, day, month, year, hour, minute, second, rawName, context] = died;
+      if (!day || !month || !year || !hour || !minute || !second || !rawName) continue;
+      const displayName = rawName.trim();
+      if (!isSafeDisplayName(displayName)) continue;
+      const occurredAt = parseZomboidTimestamp(day, month, year, hour, minute, second);
+      if (!occurredAt) continue;
+      const owner = nameToSteam.get(displayName.toLocaleLowerCase("en-US"));
+      const detail = context?.trim() ? `died (${context.trim()})` : "died";
+      events.push({
+        eventType: "PLAYER_DIED",
+        providerKey: owner?.steamId ?? nativeProviderKey(displayName),
+        displayName: owner?.displayName ?? displayName,
+        externalProvider: owner ? "STEAM" : null,
+        externalAccountId: owner?.steamId ?? null,
+        occurredAt,
+        valueText: detail,
+        sourceRecordHash: hashRecord(line),
+      });
+    }
+  }
+
+  for (const [steamId, opened] of openSessions) {
+    evidence.push({ ...makeEvidence("PARTICIPATION", steamId, opened.occurredAt, null, null, opened.record), displayName: opened.displayName });
   }
   return { evidence, events };
 }
 
-function parseEnshroudedLog(contents: string, sourcePath?: string): { evidence: AgentLegacyPlayerEvidence[]; events: AgentLegacyPlayerEvent[] } {
-  const base = sourcePath ? parseEnshroudedFileDate(path.basename(sourcePath)) : null;
-  if (!base) return { evidence: [], events: [] };
+function parseEnshroudedOffsetMs(line: string): number | null {
+  const match = /^\[[A-Z]\s+(\d{2,4}):(\d{2}):(\d{2}),(\d{3})]/.exec(line);
+  if (!match) return null;
+  const [, hours, minutes, seconds, milliseconds] = match;
+  if (!hours || !minutes || !seconds || !milliseconds) return null;
+  return (Number(hours) * 3_600_000) + (Number(minutes) * 60_000) + (Number(seconds) * 1_000) + Number(milliseconds);
+}
+
+function parseEnshroudedLog(contents: string, sourcePath?: string, fileModifiedAtMs?: number): { evidence: AgentLegacyPlayerEvidence[]; events: AgentLegacyPlayerEvent[] } {
+  const baseName = sourcePath ? path.basename(sourcePath) : "";
+  if (sourcePath && !/^enshrouded_server(?:_[^\\/]+)?\.log$/i.test(baseName)) return { evidence: [], events: [] };
+
+  const lines = contents.split(/\r?\n/);
+  let lastOffsetMs: number | null = null;
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const offset = parseEnshroudedOffsetMs(lines[index] ?? "");
+    if (offset !== null) { lastOffsetMs = offset; break; }
+  }
+
+  // Enshrouded stamps backup filenames with the NEXT startup time when rotating
+  // the previous log. Deriving boot time from (file.mtimeMs - lastLineOffsetMs)
+  // recovers the true session timestamps for both live and rotated logs.
+  const filenameDate = sourcePath ? parseEnshroudedFileDate(baseName) : null;
+  const baseMs = fileModifiedAtMs !== undefined && Number.isFinite(fileModifiedAtMs) && lastOffsetMs !== null
+    ? fileModifiedAtMs - lastOffsetMs
+    : filenameDate?.getTime() ?? null;
+  if (baseMs === null || !Number.isFinite(baseMs)) return { evidence: [], events: [] };
+
+  const bootBucket = Math.round(baseMs / 10_000);
   const evidence: AgentLegacyPlayerEvidence[] = [];
   const events: AgentLegacyPlayerEvent[] = [];
-  for (const line of contents.split(/\r?\n/)) {
-    const match = /^\[I (\d{2,3}):(\d{2}):(\d{2}),(\d{3})].*Session accepted with peer \(steamid:(7656119\d{10})\)/i.exec(line);
+  for (const line of lines) {
+    const match = /^\[I (\d{2,4}):(\d{2}):(\d{2}),(\d{3})].*Session accepted with peer \(steamid:(7656119\d{10})\)/i.exec(line);
     if (!match) continue;
     const [, hours, minutes, seconds, milliseconds, steamId] = match;
     if (!hours || !minutes || !seconds || !milliseconds || !steamId) continue;
-    const occurredAt = new Date(base.getTime() + (Number(hours) * 3_600_000) + (Number(minutes) * 60_000) + (Number(seconds) * 1_000) + Number(milliseconds)).toISOString();
+    const offsetMs = (Number(hours) * 3_600_000) + (Number(minutes) * 60_000) + (Number(seconds) * 1_000) + Number(milliseconds);
+    const occurredAt = new Date(baseMs + offsetMs).toISOString();
     const displayName = `Steam ${steamId.slice(-6)}`;
-    const sourceRecordHash = hashRecord(`${path.basename(sourcePath ?? "")}:${line}`);
-    evidence.push({ ...makeEvidence("PARTICIPATION", steamId, occurredAt, null, null, `${path.basename(sourcePath ?? "")}:${line}`), displayName });
+    // Key on rounded boot timestamp + line so a live session in enshrouded_server.log
+    // keeps the exact same sourceRecordHash after Enshrouded rotates it into backup\.
+    const recordKey = fileModifiedAtMs !== undefined ? `enshrouded:${bootBucket}:${line}` : `${baseName}:${line}`;
+    const sourceRecordHash = hashRecord(recordKey);
+    evidence.push({ ...makeEvidence("PARTICIPATION", steamId, occurredAt, null, null, recordKey), displayName });
     events.push({ eventType: "PLAYER_JOINED", providerKey: steamId, displayName, externalProvider: "STEAM", externalAccountId: steamId, occurredAt, valueText: null, sourceRecordHash });
   }
   return { evidence, events };
@@ -303,7 +451,19 @@ function parseValheimLog(contents: string): AgentLegacyPlayerEvidence[] {
   // reusing the same visible name; the latter must be retained so correlation
   // can see the conflict and refuse to guess an owner.
   const activeCharacterOwners = new Map<string, string>();
+  const flushOpenSessions = () => {
+    for (const [steamId, pending] of openSessions) {
+      for (const session of pending) evidence.push({ ...makeEvidence("PARTICIPATION", steamId, session.occurredAt, null, null, session.record), displayName: session.displayName });
+    }
+    openSessions.clear();
+    awaitingCharacter.length = 0;
+    activeCharacterOwners.clear();
+  };
   for (const line of contents.split(/\r?\n/)) {
+    if (valheimRestartBanner.test(line)) {
+      flushOpenSessions();
+      continue;
+    }
     const occurredAt = parseLineTimestamp(line);
     if (!occurredAt) continue;
     const joined = valheimJoin.exec(line);
@@ -337,19 +497,19 @@ function parseValheimLog(contents: string): AgentLegacyPlayerEvidence[] {
     const awaitingIndex = awaitingCharacter.findIndex((candidate) => candidate.steamId === left[1]);
     if (awaitingIndex >= 0) awaitingCharacter.splice(awaitingIndex, 1);
     const pending = openSessions.get(left[1]);
-    const joinedSession = pending?.shift();
+    // Use LIFO pop() so a stale unclosed join from an earlier crash never pairs
+    // with a later disconnect to fabricate multi-day playtime.
+    const joinedSession = pending?.pop();
     if (!joinedSession) continue;
     if (joinedSession.displayName) {
       const normalizedName = joinedSession.displayName.toLocaleLowerCase("en-US");
       if (activeCharacterOwners.get(normalizedName) === left[1]) activeCharacterOwners.delete(normalizedName);
     }
     const durationSeconds = Math.floor((new Date(occurredAt).getTime() - new Date(joinedSession.occurredAt).getTime()) / 1_000);
-    if (durationSeconds < 0 || durationSeconds > 7 * 24 * 60 * 60) continue;
+    if (durationSeconds < 0 || durationSeconds > maxSessionSeconds) continue;
     evidence.push({ ...makeEvidence("SESSION", left[1], joinedSession.occurredAt, occurredAt, durationSeconds, `${joinedSession.record}\n${line}`), displayName: joinedSession.displayName });
   }
-  for (const [steamId, pending] of openSessions) {
-    for (const session of pending) evidence.push({ ...makeEvidence("PARTICIPATION", steamId, session.occurredAt, null, null, session.record), displayName: session.displayName });
-  }
+  flushOpenSessions();
   return evidence;
 }
 

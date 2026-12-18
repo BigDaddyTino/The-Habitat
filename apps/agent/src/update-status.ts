@@ -3,19 +3,21 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import type { AgentUpdateStatus } from "@habitat/shared";
 import { isAgentUpdateStatus } from "./shared/agent.js";
 import type { AgentServerConfiguration } from "./config.js";
+import { ServiceControlError } from "./service-control.js";
 
 export async function readUpdateStatus(server: AgentServerConfiguration): Promise<AgentUpdateStatus | null> {
   const statusPath = server.control?.updateStatusPath;
   if (!statusPath) return null;
   try {
     const contents = await readFile(statusPath, "utf8");
-    if (contents.length > 4096) throw new Error("Invalid update status");
+    if (contents.length > 4096) throw new ServiceControlError("update_status_unavailable", "Update status is unavailable");
     const status: unknown = JSON.parse(contents.replace(/^\uFEFF/, ""));
-    if (!isAgentUpdateStatus(status)) throw new Error("Invalid update status");
+    if (!isAgentUpdateStatus(status)) throw new ServiceControlError("update_status_unavailable", "Update status is unavailable");
     return status;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw new Error("Update status is unavailable");
+    if (error instanceof ServiceControlError) throw error;
+    throw new ServiceControlError("update_status_unavailable", "Update status is unavailable");
   }
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dispatchAuthorizedServerCommands, type ServerCommandRepository } from "./server-commands.js";
+import { dispatchAuthorizedServerCommands, extractPreviousDesiredState, resolveFailureDesiredState, resolveUpdateProgressDesiredState, type ServerCommandRepository } from "./server-commands.js";
 
 test("the worker claims a command before dispatching exactly one fixed action", async () => {
   const calls: string[] = [];
@@ -148,4 +148,39 @@ test("a precise agent stop failure is recorded without automatic retry", async (
   });
   await dispatchAuthorizedServerCommands(repository, { requestServerAction: async () => { throw new AgentActionError("service_stop_incomplete", 409); } });
   assert.deepEqual(codes, ["service_stop_incomplete"]);
+});
+
+test("updating a sleeping world preserves SLEEPING on SUCCEEDED and restores previousDesiredState on failure", () => {
+  assert.equal(resolveUpdateProgressDesiredState({ phase: "SUCCEEDED", finalState: "STOPPED" }, "SLEEPING"), "SLEEPING");
+  assert.equal(resolveUpdateProgressDesiredState({ phase: "SUCCEEDED", finalState: "RUNNING" }, "ONLINE"), "ONLINE");
+  assert.equal(resolveUpdateProgressDesiredState({ phase: "SUCCEEDED" }, "ONLINE"), "ONLINE");
+  assert.equal(resolveUpdateProgressDesiredState({ phase: "FAILED" }, "SLEEPING"), "SLEEPING");
+  assert.equal(resolveUpdateProgressDesiredState({ phase: "FAILED" }, "ONLINE"), "ONLINE");
+  assert.equal(resolveFailureDesiredState("UPDATE", "SLEEPING"), "SLEEPING");
+  assert.equal(resolveFailureDesiredState("START", null), "SLEEPING");
+  assert.equal(resolveFailureDesiredState("STOP", "ONLINE"), "ONLINE");
+  assert.equal(extractPreviousDesiredState({ previousDesiredState: "SLEEPING" }), "SLEEPING");
+  assert.equal(extractPreviousDesiredState({ previousDesiredState: "UPDATING" }), null);
+});
+
+test("distinct world commands dispatch concurrently without a slow world blocking another", async () => {
+  let active = 0;
+  let maxConcurrent = 0;
+  const repository = fakeRepository({
+    findAuthorized: async () => [
+      { id: "cmd-1", serverKey: "project-zomboid", action: "stop" },
+      { id: "cmd-2", serverKey: "valheim", action: "start" },
+    ],
+  });
+  const result = await dispatchAuthorizedServerCommands(repository, {
+    requestServerAction: async (key, action) => {
+      active += 1;
+      maxConcurrent = Math.max(maxConcurrent, active);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      active -= 1;
+      return { key, action, accepted: true, executedAt: stamp, serviceState: action === "stop" ? "STOPPED" : "RUNNING", detail: "requested" };
+    },
+  });
+  assert.deepEqual(result, { dispatched: 2, succeeded: 2, failed: 0 });
+  assert.equal(maxConcurrent, 2);
 });

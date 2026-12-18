@@ -52,15 +52,27 @@ async function handlePostRequest(request: IncomingMessage, response: ServerRespo
   return sendJson(response, result.accepted ? 202 : 409, result);
 }
 
-export async function startAgentServer(configuration: AgentConfiguration) {
+export async function startAgentServer(configuration: AgentConfiguration, maxBindAttempts = 10, retryDelayMs = 2_000) {
   const server = createAgentServer(configuration);
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(configuration.port, configuration.bindHost, () => {
-      server.off("error", reject);
-      resolve();
-    });
-  });
+  for (let attempt = 1; attempt <= maxBindAttempts; attempt += 1) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(configuration.port, configuration.bindHost, () => {
+          server.off("error", reject);
+          resolve();
+        });
+      });
+      return server;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "EADDRNOTAVAIL" && attempt < maxBindAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        continue;
+      }
+      throw error;
+    }
+  }
   return server;
 }
 
