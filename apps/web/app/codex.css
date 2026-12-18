@@ -666,7 +666,7 @@ p.flow-lock { position: absolute; z-index: 6; bottom: 12px; left: 12px; margin: 
   background:
     linear-gradient(180deg, #0c100d 0%, transparent 18%, transparent 72%, #0c100d 100%),
     linear-gradient(90deg, rgba(12,16,13,.72), transparent 32%, transparent 68%, rgba(12,16,13,.72)),
-    url("/codex-art/timeline/timeline-archive-mural.jpg") center / cover no-repeat;
+    url("/codex-art/timeline/timeline-archive-mural.jpg?w=1440") center / cover no-repeat;
   filter: saturate(.72) contrast(1.06);
   opacity: .52;
   pointer-events: none;

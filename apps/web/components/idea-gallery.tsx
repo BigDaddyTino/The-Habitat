@@ -19,6 +19,13 @@ import { IdeaDetail } from "@/components/idea-detail";
  * (`?idea=slug`), so a pop-out can be shared and survives a refresh, and the
  * idea's own page is one click away for anything that needs a form.
  */
+/** Requests a cached WebP derivative for private `/codex-art/` plates while leaving uploads untouched. */
+function sizedIdeaArt(url: string | null | undefined, width: 640 | 960): string {
+  if (!url) return "";
+  if (url.startsWith("/codex-art/") && !url.includes("?")) return `${url}?w=${width}`;
+  return url;
+}
+
 export function IdeaGallery({ ideas, viewerId, view, openSlug }: { ideas: IdeaCard[]; viewerId: string; view: "grid" | "list"; openSlug: string | null }) {
   const [open, setOpen] = useState<string | null>(openSlug);
   const current = useMemo(() => ideas.find((idea) => idea.slug === open) ?? null, [ideas, open]);
@@ -53,7 +60,7 @@ export function IdeaGallery({ ideas, viewerId, view, openSlug }: { ideas: IdeaCa
       <div className={view === "list" ? "idea-list" : "idea-grid"}>
         {ideas.map((idea) => (
           <article className={`idea-card${view === "list" ? " is-list" : ""}${idea.cover || idea.keyArt ? " has-cover" : ""}`} key={idea.id} onClick={onCardClick(idea.slug)} onKeyDown={(event) => { if (event.key === "Enter" && event.target === event.currentTarget) show(idea.slug); }} tabIndex={0}>
-            {(idea.cover || idea.keyArt) && view === "grid" ? <img alt={idea.cover?.caption ?? ""} className="idea-cover" loading="lazy" src={idea.cover?.url ?? idea.keyArt ?? ""} /> : null}
+            {(idea.cover || idea.keyArt) && view === "grid" ? <img alt={idea.cover?.caption ?? ""} className="idea-cover" loading="lazy" src={sizedIdeaArt(idea.cover?.url ?? idea.keyArt, 640)} /> : null}
             <div className="idea-card-body">
               <header className="idea-card-head">
                 <FacetBadges facets={idea.facets} small />
@@ -90,7 +97,7 @@ export function IdeaGallery({ ideas, viewerId, view, openSlug }: { ideas: IdeaCa
               </div>
               <button aria-label="Close" className="idea-icon-button is-close" onClick={() => show(null)} type="button"><X aria-hidden="true" size={18} /></button>
             </header>
-            {current.cover || current.keyArt ? <img alt={current.cover?.caption ?? ""} className="idea-drawer-cover" src={current.cover?.url ?? current.keyArt ?? ""} /> : null}
+            {current.cover || current.keyArt ? <img alt={current.cover?.caption ?? ""} className="idea-drawer-cover" src={sizedIdeaArt(current.cover?.url ?? current.keyArt, 960)} /> : null}
             <IdeaDetail idea={current} interactive={false} viewerId={viewerId} />
             <footer className="idea-drawer-foot">
               <Link className="save-server" href={`/codex/ideas/${current.slug}`}>Open the full page <ArrowUpRight aria-hidden="true" size={13} /></Link>

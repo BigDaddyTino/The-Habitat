@@ -80,7 +80,7 @@ export default async function ClassGuidePage({ params }: { params: Promise<{ slu
         </div>
         <div className={`cls-title-art${keyArt ? "" : " is-constellation"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {heroArt ? <img alt={`${entry.name} — ${keyArt ? "key art" : entry.constellation}`} src={heroArt} /> : null}
+          {heroArt ? <img alt={`${entry.name} — ${keyArt ? "key art" : entry.constellation}`} src={codexArtSized(heroArt, 960)} /> : null}
           {keyArt ? null : (
             <div className="cls-title-slot">
               <span>key art slot — Sol</span>

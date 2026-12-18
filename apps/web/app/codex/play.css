@@ -6,7 +6,7 @@
 .play-shell { --play-spell: #7fc7d0; --play-active: #e0a458; --play-passive: #9fb59a; --play-choice: #e0705f; --play-capstone: var(--brass); --play-unlock: #c9b8e8; --play-corrupt: #b98fd6; }
 
 .play-hero { margin-bottom: 22px; }
-.play-hero h1 { margin: 2px 0 8px; }
+.play-hero h1 { margin: 4px 0 10px; font-size: clamp(38px, 5.5vw, 66px); line-height: .9; text-transform: uppercase; color: #f1e5c9; }
 .play-hero > p:last-child { max-width: 780px; color: var(--muted); }
 .play-hero b { color: var(--paper); }
 

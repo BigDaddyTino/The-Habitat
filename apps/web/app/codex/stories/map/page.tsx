@@ -74,7 +74,7 @@ export default async function CampaignMapPage() {
 
       <div className="canon-workspace">
         <CanonNavigator nav={nav} />
-        <main className="canon-workspace-main atlas-main">
+        <div className="canon-workspace-main atlas-main">
           <div className="atlas-counts">
             <div><b>{health.chapters}</b><span>chapters</span></div>
             <div><b>{health.cards}</b><span>cards</span></div>
@@ -196,7 +196,7 @@ export default async function CampaignMapPage() {
               </section>
             ) : null}
           </div>
-        </main>
+        </div>
       </div>
     </section>
   );

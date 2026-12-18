@@ -32,7 +32,8 @@ export default async function StoryTimelinePage() {
   const titles = new Map(everything.map((entry) => [entry.slug, { title: entry.title, kind: entry.kind }]));
   const { dated, undated } = arrangeTimeline(events);
   // The archive mural, when somebody has drawn one, sits behind the hero.
-  const mural = findCodexArt("timeline", "timeline-archive-mural");
+  const muralRaw = findCodexArt("timeline", "timeline-archive-mural");
+  const mural = muralRaw ? codexArtSized(muralRaw, 1440) : null;
 
   const chip = (slug: string) => {
     const known = titles.get(slug);

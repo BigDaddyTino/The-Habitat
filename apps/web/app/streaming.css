@@ -2,12 +2,12 @@
    warm ember signal-red for "on air" that never appears anywhere else. */
 .stream-hall { --on-air: #e0562f; --on-air-soft: #f0a07f; padding-bottom: 88px; }
 
-.stream-hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #14100e 0%, var(--night) 78%); }
-.stream-hero::before { content: ""; position: absolute; inset: 0; background: url('/images/habitat-lodge.webp') center 42%/cover no-repeat; opacity: .17; }
-.stream-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,15,13,.95) 0%, rgba(12,15,13,.72) 46%, rgba(12,15,13,.42) 100%); }
-.stream-hero-glow { position: absolute; top: -180px; left: 50%; width: 760px; height: 460px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(224,86,47,.2) 0%, transparent 68%); pointer-events: none; }
+.stream-hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #14100e 0%, var(--night) 78%); }
+.stream-hero::before { content: ""; position: absolute; z-index: 0; inset: 0; background: url('/images/habitat-lodge.webp') center 42%/cover no-repeat; opacity: .17; pointer-events: none; }
+.stream-hero::after { content: ""; position: absolute; z-index: 0; inset: 0; background: linear-gradient(90deg, rgba(12,15,13,.95) 0%, rgba(12,15,13,.72) 46%, rgba(12,15,13,.42) 100%); pointer-events: none; }
+.stream-hero-glow { position: absolute; z-index: 1; top: -180px; left: 50%; width: 760px; height: 460px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(224,86,47,.2) 0%, transparent 68%); pointer-events: none; }
 .stream-hero.is-quiet .stream-hero-glow { background: radial-gradient(circle, rgba(184,155,94,.12) 0%, transparent 68%); }
-.stream-hero-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 672px); gap: 46px; align-items: center; padding: 74px 0 66px; }
+.stream-hero-inner { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 672px); gap: 46px; align-items: center; padding: 74px 0 66px; }
 .stream-hero.is-quiet .stream-hero-inner { grid-template-columns: minmax(0, 1fr); padding-bottom: 58px; }
 .stream-hero-copy .eyebrow { display: inline-flex; align-items: center; gap: 7px; }
 .stream-hero h1 { font-size: clamp(60px, 9vw, 112px); line-height: .76; text-transform: uppercase; }
@@ -80,7 +80,8 @@
 .stream-signal-caution { color: #8f8b9e; font-family: var(--font-mono); font-size: 9px; }
 
 .stream-log { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
-.stream-log li { display: grid; grid-template-columns: 108px 1fr 78px 96px; gap: 14px; align-items: center; min-height: 62px; border-bottom: 1px solid var(--line); }
+.stream-log li { display: grid; grid-template-columns: 108px minmax(0, 1fr) 78px 96px; gap: 14px; align-items: center; min-height: 62px; border-bottom: 1px solid var(--line); }
+.stream-log li > div { min-width: 0; }
 .stream-log time { color: var(--muted); font-family: var(--font-mono); font-size: 10px; }
 .stream-log strong { display: block; color: #e9e3d3; font-size: 13px; }
 .stream-log strong a:hover { color: var(--brass); }
@@ -115,12 +116,12 @@
   .stream-hero-inner { padding: 56px 0 46px; }
   .stream-section { padding-top: 46px; }
   .stream-grid, .stream-roster, .stream-signal-row { grid-template-columns: 1fr; }
-  .stream-log li { grid-template-columns: 84px 1fr 70px; padding: 12px 0; }
+  .stream-log li { grid-template-columns: 84px minmax(0, 1fr) 70px; padding: 12px 0; }
   .stream-log em { display: none; }
 }
 
 @media (max-width: 460px) {
   .stream-hero h1 { font-size: 58px; }
-  .stream-log li { grid-template-columns: 1fr auto; }
+  .stream-log li { grid-template-columns: minmax(0, 1fr) auto; }
   .stream-log time { grid-column: 1 / -1; }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CirclePlay, RefreshCw, Square, Upload } from "lucide-react";
+import { CirclePlay, RefreshCw, Square, Upload, X } from "lucide-react";
 import { useFormStatus } from "react-dom";
 
 const controls = [
@@ -20,8 +20,17 @@ export function OperationButtons({ busy }: { busy: boolean }) {
   useEffect(() => {
     if (!armed) return;
     const timer = window.setTimeout(() => setArmed(null), 6_000);
-    return () => window.clearTimeout(timer);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setArmed(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [armed]);
+
+  const armedControl = armed ? controls.find((control) => control.action === armed) ?? null : null;
 
   return <>
     {controls.map(({ action, label, icon: Icon, confirm }) => {
@@ -33,17 +42,20 @@ export function OperationButtons({ busy }: { busy: boolean }) {
       if (confirm && !isArmed) {
         return <button
           className="operation-button danger"
-          key={action}
+          key={`${action}-arm`}
           type="button"
           disabled={busy || pending}
           title={title}
-          onClick={() => setArmed(action)}
+          onClick={(event) => {
+            event.preventDefault();
+            setArmed(action);
+          }}
         ><Icon aria-hidden="true" size={15} />{pending ? "Wait…" : label}</button>;
       }
 
       return <button
         className={action === "START" ? "operation-button" : "operation-button danger is-armed"}
-        key={action}
+        key={`${action}-confirm`}
         name="action"
         value={action}
         type="submit"
@@ -52,5 +64,18 @@ export function OperationButtons({ busy }: { busy: boolean }) {
         onClick={() => { if (isArmed) window.setTimeout(() => setArmed(null), 0); }}
       ><Icon aria-hidden="true" size={15} />{pending ? "Wait…" : isArmed ? `Confirm ${label}?` : label}</button>;
     })}
+    {armedControl && !pending ? (
+      <div className="operation-confirm-bar" role="status" aria-live="polite">
+        <span>Tap <strong>Confirm {armedControl.label}?</strong> again to queue this action.</span>
+        <button
+          className="operation-cancel"
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            setArmed(null);
+          }}
+        ><X aria-hidden="true" size={13} />Cancel</button>
+      </div>
+    ) : null}
   </>;
 }

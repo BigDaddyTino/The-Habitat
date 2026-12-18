@@ -19,9 +19,9 @@ export default async function StoryAtlasPage({ searchParams }: { searchParams: P
   if (version === "V2") {
     const projection = await getStoryAtlasV2Projection(query.scene ?? "martino-world");
     if (!projection) notFound();
-    return <main className="codex-atlas-page">{comparisonAvailable ? <aside className="atlas-version-indicator"><span>Atlas V2</span><Link href="/codex/map?atlas=v1">View Legacy Atlas</Link></aside> : null}<StoryAtlasV2 initialProjection={projection}/></main>;
+    return <div className="codex-atlas-page">{comparisonAvailable ? <aside className="atlas-version-indicator"><span>Atlas V2</span><Link href="/codex/map?atlas=v1">View Legacy Atlas</Link></aside> : null}<StoryAtlasV2 initialProjection={projection}/></div>;
   }
   const projection = await getStoryAtlasProjection("martino-world");
   if (!projection) notFound();
-  return <main className="codex-atlas-page">{comparisonAvailable ? <aside className="atlas-version-indicator"><span>Legacy Atlas</span><Link href="/codex/map">Return to Atlas V2</Link></aside> : null}<StoryAtlas initialProjection={projection}/></main>;
+  return <div className="codex-atlas-page">{comparisonAvailable ? <aside className="atlas-version-indicator"><span>Legacy Atlas</span><Link href="/codex/map">Return to Atlas V2</Link></aside> : null}<StoryAtlas initialProjection={projection}/></div>;
 }

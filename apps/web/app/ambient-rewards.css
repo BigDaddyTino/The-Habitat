@@ -14,11 +14,11 @@ body[data-habitat-sky="night"] .hero-shade { background:linear-gradient(90deg,rg
 /* Authored title plates keep live text selectable and accessible. */
 .habitat-title { --plate-x:100%; --plate-y:100%; position:relative; display:inline-grid; min-width:190px; max-width:100%; min-height:44px; place-items:center; padding:8px 35px; color:#f5dfaa; font-family:var(--font-display); font-size:18px; font-weight:700; line-height:1; text-align:center; text-shadow:0 2px 5px #000,0 0 12px #d69a4855; }
 .habitat-title>span { position:relative; z-index:1; }
-.habitat-title::before { position:absolute; z-index:0; inset:-10px -17px; content:""; background-image:url('/images/ui/title-plate-atlas.webp'); background-repeat:no-repeat; background-position:var(--plate-x) var(--plate-y); background-size:400% 400%; filter:drop-shadow(0 5px 10px #0008); mix-blend-mode:screen; pointer-events:none; }
-.title-plate-1 { --plate-x:0%; --plate-y:0%; }.title-plate-2 { --plate-x:33.333%; --plate-y:0%; }.title-plate-3 { --plate-x:66.667%; --plate-y:0%; }.title-plate-4 { --plate-x:100%; --plate-y:0%; }
-.title-plate-5 { --plate-x:0%; --plate-y:33.333%; }.title-plate-6 { --plate-x:33.333%; --plate-y:33.333%; }.title-plate-7 { --plate-x:66.667%; --plate-y:33.333%; }.title-plate-8 { --plate-x:100%; --plate-y:33.333%; }
-.title-plate-9 { --plate-x:0%; --plate-y:66.667%; }.title-plate-10 { --plate-x:33.333%; --plate-y:66.667%; }.title-plate-11 { --plate-x:66.667%; --plate-y:66.667%; }.title-plate-12 { --plate-x:100%; --plate-y:66.667%; }
-.title-plate-13 { --plate-x:0%; --plate-y:100%; }.title-plate-14 { --plate-x:33.333%; --plate-y:100%; }.title-plate-15 { --plate-x:66.667%; --plate-y:100%; }.title-plate-16 { --plate-x:100%; --plate-y:100%; }
+.habitat-title::before { position:absolute; z-index:0; inset:-10px -17px; content:""; background-image:url('/images/ui/title-plate-atlas.webp'); background-repeat:no-repeat; background-position:var(--plate-x) var(--plate-y); background-size:420% 400%; filter:drop-shadow(0 5px 10px #0008); mix-blend-mode:screen; pointer-events:none; }
+.title-plate-1 { --plate-x:2.46%; --plate-y:0%; }.title-plate-2 { --plate-x:34.55%; --plate-y:0%; }.title-plate-3 { --plate-x:65.95%; --plate-y:0%; }.title-plate-4 { --plate-x:97.45%; --plate-y:0%; }
+.title-plate-5 { --plate-x:2.46%; --plate-y:33.333%; }.title-plate-6 { --plate-x:34.55%; --plate-y:33.333%; }.title-plate-7 { --plate-x:65.95%; --plate-y:33.333%; }.title-plate-8 { --plate-x:97.45%; --plate-y:33.333%; }
+.title-plate-9 { --plate-x:2.46%; --plate-y:66.667%; }.title-plate-10 { --plate-x:34.55%; --plate-y:66.667%; }.title-plate-11 { --plate-x:65.95%; --plate-y:66.667%; }.title-plate-12 { --plate-x:97.45%; --plate-y:66.667%; }
+.title-plate-13 { --plate-x:2.46%; --plate-y:100%; }.title-plate-14 { --plate-x:34.55%; --plate-y:100%; }.title-plate-15 { --plate-x:65.95%; --plate-y:100%; }.title-plate-16 { --plate-x:97.45%; --plate-y:100%; }
 .title-card-art { align-self:stretch; margin:6px 0 10px; font-size:20px; }.profile-command-deck .habitat-title { margin:10px 0 4px; }.public-title.habitat-title { margin:8px 0 10px!important; color:#f5dfaa!important; font-family:var(--font-display); font-size:18px; text-transform:none; }
 
 /* Image-authored avatar rewards: one atlas, eight precisely anchored frames. */

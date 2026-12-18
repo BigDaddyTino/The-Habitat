@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/authorization";
 import { codexArtSlot, findCodexArt } from "@/lib/codex-art";
+import { codexArtSized } from "@/lib/codex-art-derivative";
 import { CodexProse } from "@/components/codex-prose";
 import { mythicFieldGuide } from "@/lib/mythic-field-guide";
 import { mythicDossiers, mythicSlugs } from "@/lib/mythic-dossier";
@@ -32,7 +33,7 @@ export default async function MythicsIndexPage() {
     .sort((a, b) => a.dossier.regionLabel.localeCompare(b.dossier.regionLabel));
 
   return (
-    <main className="play mythic-boss mythic-index">
+    <section className="page-shell codex-shell play mythic-boss mythic-index">
       <header className="mb-hero mb-index-hero">
         <div className="mb-hero-text">
           <p className="mb-eyebrow">Story Codex — {mythics.length} Mythic{mythics.length === 1 ? "" : "s"} claimed</p>
@@ -54,7 +55,7 @@ export default async function MythicsIndexPage() {
               <Link className="mb-index-art-link" href={`/codex/bosses/${slug}`}>
                 {art ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <figure className="mb-hero-art has-art"><img alt="" src={art} /></figure>
+                  <figure className="mb-hero-art has-art"><img alt="" src={codexArtSized(art, 960)} /></figure>
                 ) : (
                   <figure className="mb-hero-art">
                     <span aria-hidden="true" className="mb-glyph">◗</span>
@@ -79,6 +80,6 @@ export default async function MythicsIndexPage() {
           );
         })}
       </ul>
-    </main>
+    </section>
   );
 }

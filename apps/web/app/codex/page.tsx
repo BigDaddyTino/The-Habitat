@@ -6,6 +6,7 @@ import { getStoryActivity, listStoryArcs, listStoryEntries, storyReadRole } from
 import { StoryLiveSync } from "@/components/story-live-sync";
 import { StoryWarden } from "@/components/story-warden";
 import { isStoryAssistantAvailable } from "@/lib/story-assistant-service";
+import { codexArtSized } from "@/lib/codex-art-derivative";
 import { getSystemArt, systemArtSlot } from "@/lib/system-art";
 
 export const metadata = { title: "Story Codex" };
@@ -54,7 +55,8 @@ export default async function CodexPage() {
   // Swap the slug to feature a different system; everything else follows it.
   const spotlightSlug = "the-veil";
   const spotlight = systems.find((system) => system.slug === spotlightSlug) ?? null;
-  const spotlightArt = spotlight ? getSystemArt(spotlight.slug) : null;
+  const spotlightArtRaw = spotlight ? getSystemArt(spotlight.slug) : null;
+  const spotlightArt = spotlightArtRaw ? codexArtSized(spotlightArtRaw, 960) : null;
   const spotlightChildren = systems
     .filter((system) => {
       const meta = system.meta as Record<string, unknown> | null;

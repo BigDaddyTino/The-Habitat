@@ -4,6 +4,7 @@ import { LEGACY_NATION_MANAGEMENT_GAME_TAG_PREFIX, NATION_MANAGEMENT_GAME_TAG_PR
 import { FieldCard } from "@/components/field-card";
 import { requireRole } from "@/lib/authorization";
 import { codexArtSlot, findCodexArt } from "@/lib/codex-art";
+import { codexArtSized, type CodexArtWidth } from "@/lib/codex-art-derivative";
 import { courtDay, courtSeats, crownRanks, faithLaw, faiths, groundVerbs, machines, nationLevel, nationLevels, plotsLaw, provings, ranksLaw, realmPoints, realmTrees, realmTreesLaw, riverlandsPlots, sacredLaw, siegeLaw, standingLaws, succession, syndicate } from "@/lib/nation";
 import { storyReadRole } from "@/lib/story-codex";
 import "../play.css";
@@ -43,11 +44,11 @@ const holdOrder: Record<string, number> = { holds: 0, contests: 1, influences: 2
 
 const rankArtSlug = (rank: { numeral: string; title: string }) => `rank-${rank.numeral.toLowerCase()}-${rank.title.toLowerCase()}`;
 
-function Art({ slug, className, glyph }: { slug: string; className: string; glyph: string }) {
+function Art({ slug, className, glyph, width }: { slug: string; className: string; glyph: string; width: CodexArtWidth }) {
   const url = findCodexArt("nation", slug);
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <figure className={`${className} has-art`}><img alt="" src={url} /></figure>;
+    return <figure className={`${className} has-art`}><img alt="" src={codexArtSized(url, width)} /></figure>;
   }
   return (
     <figure className={className}>
@@ -151,7 +152,7 @@ export default async function NationPage() {
             <li><b>{courtSeats.length}</b><span>court seats</span></li>
           </ul>
         </div>
-        <Art className="nm-hero-art" glyph="♛" slug="hero" />
+        <Art className="nm-hero-art" glyph="♛" slug="hero" width={960} />
       </header>
 
       <div className="play-gamer">
@@ -173,7 +174,7 @@ export default async function NationPage() {
             const proving = provingAfter.get(rank.levels[1]);
             return [
               <li className={`nm-rank is-rank-${rank.numeral.toLowerCase()}${index === crownRanks.length - 1 ? " is-crown" : ""}`} key={rank.title}>
-                <Art className="nm-rank-art" glyph={rank.numeral} slug={rankArtSlug(rank)} />
+                <Art className="nm-rank-art" glyph={rank.numeral} slug={rankArtSlug(rank)} width={640} />
                 <header>
                   <i>Rank {rank.numeral} · Levels {rank.levels[0]}–{rank.levels[1]}</i>
                   <b>{rank.title}</b>
@@ -277,7 +278,7 @@ export default async function NationPage() {
           {realmTrees.map((tree) => (
             <article className={`nm-tree is-${tree.slug}`} key={tree.slug}>
               <header>
-                <Art className="nm-sigil" glyph={tree.name.slice(0, 1)} slug={`tree-${tree.slug}`} />
+                <Art className="nm-sigil" glyph={tree.name.slice(0, 1)} slug={`tree-${tree.slug}`} width={320} />
                 <div>
                   <b>{tree.name}</b>
                   <span>{tree.buys}</span>

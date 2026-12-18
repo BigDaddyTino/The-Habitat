@@ -19,7 +19,7 @@
 
 /* -- Hero: copy beside the map table ---------------------------------- */
 .nm-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: 22px; align-items: stretch; margin-bottom: 18px; }
-.nm-hero-copy h1 { margin: 2px 0 8px; }
+.nm-hero-copy h1 { margin: 4px 0 10px; font-size: clamp(38px, 5.5vw, 66px); line-height: .9; text-transform: uppercase; color: #f1e5c9; }
 .nm-hero-copy > p:not(.eyebrow) { max-width: 640px; color: var(--muted); }
 .nm-hero-copy b { color: var(--paper); }
 .nm-hero-stats { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

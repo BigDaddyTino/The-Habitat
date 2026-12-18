@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { codexArtDerivative, codexArtSized, codexArtSrcSet, codexArtWidths, parseCodexArtWidth } from "./codex-art-derivative";
+import { codexArtDerivative, codexArtSized, codexArtSrcSet, codexArtWidths, codexAtlasWebp, parseCodexArtWidth } from "./codex-art-derivative";
 
 /**
  * The six Bloomfall-era portraits are 3072x3840 PNGs of ten to eleven
@@ -91,6 +91,45 @@ test("the srcset offers each width against the same gated URL", () => {
   for (const url of [set, codexArtSized("/codex-art/x.png", 96)]) {
     assert.ok(!url.includes("/images/"), "an art URL escaped to the unauthenticated static path");
   }
+});
+
+test("atlas WebP keeps exact map dimensions while shrinking the PNG", async (t) => {
+  const atlasDir = path.join(process.cwd(), "private", "codex-art-cache", "atlas-maps");
+  const srcDir = path.join(process.cwd(), "private", "codex-art-cache", `${kind}-src`);
+  t.after(() => {
+    if (existsSync(atlasDir)) {
+      for (const file of readdirSync(atlasDir)) {
+        if (file.startsWith("__atlas_test__-")) rmSync(path.join(atlasDir, file), { force: true });
+      }
+    }
+  });
+  // Synthetic cartographic terrain (smooth gradients + contour bands) rather than
+  // high-frequency white noise, matching real photographic/illustrated atlas PNGs.
+  const sharp = (await import("sharp")).default;
+  mkdirSync(srcDir, { recursive: true });
+  const source = path.join(srcDir, "atlas.png");
+  const width = 800;
+  const height = 600;
+  const pixels = Buffer.alloc(width * height * 3);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 3;
+      const wave = Math.sin(x * 0.03) * Math.cos(y * 0.025) * 60;
+      pixels[i] = Math.max(0, Math.min(255, Math.round(90 + (x / width) * 110 + wave)));
+      pixels[i + 1] = Math.max(0, Math.min(255, Math.round(110 + (y / height) * 90 - wave * 0.5)));
+      pixels[i + 2] = Math.max(0, Math.min(255, Math.round(70 + ((x + y) % 97))));
+    }
+  }
+  await sharp(pixels, { raw: { width, height, channels: 3 } }).png().toFile(source);
+
+  const derivative = await codexAtlasWebp(source, "__atlas_test__", "v1.png");
+  assert.ok(derivative, "atlas PNG must yield a cached WebP derivative");
+  assert.equal(derivative.contentType, "image/webp");
+  assert.ok(derivative.bytes.byteLength < statSync(source).size, "atlas WebP was not smaller than its PNG source");
+
+  const meta = await sharp(derivative.bytes).metadata();
+  assert.equal(meta.width, width, "atlas WebP changed width — OpenLayers extent would drift");
+  assert.equal(meta.height, height, "atlas WebP changed height — OpenLayers extent would drift");
 });
 
 test.after(() => {

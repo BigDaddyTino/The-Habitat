@@ -23,6 +23,7 @@ export function WorldConnectionPanel({ slug, state, canAccess }: { slug: PlayerG
   const [loading, setLoading] = useState(false);
   const [clock, setClock] = useState(0);
   const [feedback, setFeedback] = useState("");
+  const [fallbackOpen, setFallbackOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
@@ -105,7 +106,7 @@ export function WorldConnectionPanel({ slug, state, canAccess }: { slug: PlayerG
           {details ? <>
             {details.hostname ? <p className="connection-address-note">Use this server address each time you connect. It stays the same when our internet address changes.</p> : null}
             <div className="connection-fields">{field("Full address", details.endpoint)}<div className="connection-field-pair">{field("Server address", details.hostname ?? details.address)}{field("Port", String(details.port))}</div></div>
-            {details.hostname ? <details className="connection-ip-fallback"><summary>Need a numeric IP? Show fallback</summary><p>If the game does not accept the server name, use these current IP details instead.</p><div className="connection-fields">{field("IP and port", details.ipEndpoint)}{field("IP address", details.address)}</div></details> : null}
+            {details.hostname ? <details className="connection-ip-fallback" open={fallbackOpen} onToggle={(event) => setFallbackOpen(event.currentTarget.open)}><summary>Need a numeric IP? Show fallback</summary><p>If the game does not accept the server name, use these current IP details instead.</p><div className="connection-fields">{field("IP and port", details.ipEndpoint)}{field("IP address", details.address)}</div></details> : null}
             <p className="connection-freshness">{fresh ? <>Address checked at <time dateTime={details.resolvedAt}>{new Date(details.resolvedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</time>. Updates automatically while this page is open.</> : "This address has expired. Refresh before connecting."}</p></> : <p className="connection-unavailable" role="status">{result && result.status !== "ready" ? result.message : "Checking the current connection address…"}</p>}
           <ol>{game.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
         </article>

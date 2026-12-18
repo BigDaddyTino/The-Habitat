@@ -6,7 +6,7 @@
 
 /* -- The shelf ---------------------------------------------------------- */
 .cls-hero { margin-bottom: 26px; }
-.cls-hero h1 { margin: 2px 0 8px; }
+.cls-hero h1 { margin: 4px 0 10px; font-size: clamp(38px, 5.5vw, 66px); line-height: .9; text-transform: uppercase; color: #f1e5c9; }
 .cls-hero > p:last-child { max-width: 760px; color: var(--muted); }
 .cls-hero b { color: var(--paper); }
 

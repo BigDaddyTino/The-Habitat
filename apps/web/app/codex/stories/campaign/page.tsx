@@ -34,7 +34,7 @@ export default async function CampaignPage() {
 
       <div className="canon-workspace">
         <CanonNavigator campaignOverview nav={nav} />
-        <main className="canon-workspace-main campaign-flow-main">
+        <div className="canon-workspace-main campaign-flow-main">
           <header className="campaign-flow-heading">
             <div><p className="eyebrow"><GitMerge aria-hidden="true" size={12} /> Opening campaign · branch and convergence</p><h2>The island falls. The choice changes how you reach Arcadia.</h2></div>
             <p>The Last Days of Kestrel and The Evacuation are both fully played. They arrive at different places, carry different consequences, and rejoin only when the party finds Arcadia&apos;s Soul Forge and binds to it.</p>
@@ -44,7 +44,7 @@ export default async function CampaignPage() {
             <GitMerge aria-hidden="true" size={16} />
             <p><strong>Convergence keeps the cost.</strong> Rejoining the campaign never erases who survived, what crossed the water, where the party landed, or which road they chose.</p>
           </footer>
-        </main>
+        </div>
       </div>
     </section>
   );

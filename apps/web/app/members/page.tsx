@@ -90,7 +90,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       <div className="members-legend-mark" aria-hidden="true"><Image alt="" height={1402} priority sizes="(max-width: 800px) 160px, 240px" src="/images/ui/members-legendary-standard.webp" width={1122} /><small>Every world leaves a mark.<br />Every member carries the fire.</small></div>
     </section>
 
-    <main className="members-body">
+    <div className="members-body">
       <div className="members-section-heading"><div><p className="eyebrow">The company we keep</p><h2>Inside the Habitat</h2></div><span><i /> Live presence refreshes every minute</span></div>
       <section className="member-card-grid" aria-label="Habitat members">
         {roster.map((member, index) => {
@@ -120,6 +120,6 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
         </div> : <div className="invite-console invite-locked"><ShieldCheck aria-hidden="true" size={20} /><p>Invitations are entrusted to members with standard or administrator access.</p>{viewerIsMember ? null : <Link href="/sign-in">Member sign in <span aria-hidden="true">→</span></Link>}</div>}
       </section>
       <p className="presence-footnote">Portal activity is reported only while an authenticated Habitat page is visible. Device details are visible only to members. Game presence appears only from verified Habitat server telemetry; external services are never guessed.</p>
-    </main>
+    </div>
   </div>;
 }

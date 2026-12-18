@@ -128,6 +128,9 @@ export function TrophyCabinet({ items, ownerName, compact = false }: { items: Ca
         const bounds = root.getBoundingClientRect();
         webgl.setSize(Math.max(1, bounds.width), Math.max(1, bounds.height), false);
         camera.aspect = bounds.width / Math.max(1, bounds.height);
+        const minHalfWidth = narrowCabinet ? 2.15 : 4.2;
+        const neededZ = minHalfWidth / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.45, camera.aspect));
+        camera.position.z = Math.max(10.4, neededZ);
         camera.updateProjectionMatrix();
         renderStill?.();
       };

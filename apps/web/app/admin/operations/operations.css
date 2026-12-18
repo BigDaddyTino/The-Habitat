@@ -1,4 +1,10 @@
 .operation-command-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .operation-command-form .operation-button { min-height: 44px; }
 .operation-command-form .operation-button:disabled { cursor: wait; opacity: .5; }
+.operation-command-form .operation-button.is-armed { border-color: #d96b59; background: #4a201a; color: #ffe0d6; box-shadow: 0 0 0 1px rgba(217, 107, 89, .35); }
+.operation-command-form .operation-button.is-armed:hover { background: #5e271f; }
+.operation-confirm-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #7d4a3f; border-left: 3px solid #d96b59; padding: 9px 12px; background: #231512; color: #dfb6aa; font-family: var(--font-mono); font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
+.operation-confirm-bar strong { color: #ffe2d8; }
+.operation-cancel { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; border: 1px solid #596056; padding: 0 10px; background: #141915; color: var(--paper); font: inherit; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+.operation-cancel:hover { border-color: var(--brass); color: #fff; }
 @media (max-width: 380px) { .operation-command-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

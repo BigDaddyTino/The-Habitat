@@ -55,6 +55,26 @@ export default async function WorldDetailPage({ params }: { params: Promise<{ sl
     ? livePresence.filter((presence) => presence.lastObservedAt.getTime() === world.observedAt?.getTime())
     : [];
   const livePreview = liveCharacters.slice(0, 2).map((presence) => presence.displayName).join(", ");
+  // Consolidate multiple verified identities belonging to the same Habitat
+  // member on this server so one person is not listed twice in the roster.
+  const consolidatedRoster = [...trackedRoster.reduce((map, identity) => {
+    const key = identity.userId && identity.verifiedAt ? `user:${identity.userId}` : `id:${identity.id}`;
+    const existing = map.get(key);
+    if (existing) {
+      existing.visits += identity._count.events;
+      existing.legacy += identity._count.legacyEvidence;
+    } else {
+      map.set(key, {
+        key,
+        name: identity.user?.displayName ?? identity.user?.name ?? identity.displayName,
+        verified: Boolean(identity.userId && identity.verifiedAt),
+        username: identity.user?.username ?? null,
+        visits: identity._count.events,
+        legacy: identity._count.legacyEvidence,
+      });
+    }
+    return map;
+  }, new Map<string, { key: string; name: string; verified: boolean; username: string | null; visits: number; legacy: number }>()).values()];
 
   return <section className={`page-shell world-detail accent-${world.accent}`}>
     <div className="detail-hero">
@@ -103,7 +123,7 @@ export default async function WorldDetailPage({ params }: { params: Promise<{ sl
     <section className="dossier-columns">
       <article className="dossier-panel">
         <div className="panel-heading"><div><p className="eyebrow">Observed identities</p><h2>Server roster</h2></div><Trophy aria-hidden="true" /></div>
-        {trackedRoster.length ? <ul className="dossier-roster">{trackedRoster.map((identity) => <li key={identity.id}><div><strong>{identity.user?.displayName ?? identity.user?.name ?? identity.displayName}</strong><span>{identity.userId && identity.verifiedAt ? "Verified member" : "Unclaimed competitor"} · {identity._count.events} verified visit{identity._count.events === 1 ? "" : "s"} · {identity._count.legacyEvidence} recovered record{identity._count.legacyEvidence === 1 ? "" : "s"}</span></div>{identity.user?.username ? <a href={`/members/${identity.user.username}`}>Profile</a> : <em className="unclaimed-marker">Unclaimed</em>}</li>)}</ul> : <p className="dossier-empty">No player identities have been observed for this server yet.</p>}
+        {consolidatedRoster.length ? <ul className="dossier-roster">{consolidatedRoster.map((entry) => <li key={entry.key}><div><strong>{entry.name}</strong><span>{entry.verified ? "Verified member" : "Unclaimed competitor"} · {entry.visits} verified visit{entry.visits === 1 ? "" : "s"} · {entry.legacy} recovered record{entry.legacy === 1 ? "" : "s"}</span></div>{entry.username ? <a href={`/members/${entry.username}`}>Profile</a> : <em className="unclaimed-marker">Unclaimed</em>}</li>)}</ul> : <p className="dossier-empty">No player identities have been observed for this server yet.</p>}
       </article>
       <article className="dossier-panel">
         <div className="panel-heading"><div><p className="eyebrow">The Chronicle</p><h2>Recent signals</h2></div><History aria-hidden="true" /></div>

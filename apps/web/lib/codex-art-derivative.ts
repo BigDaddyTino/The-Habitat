@@ -110,6 +110,44 @@ export async function codexArtDerivative(sourceFile: string, width: CodexArtWidt
   return { bytes, contentType: "image/webp" };
 }
 
+/**
+ * Full-resolution WebP derivative for OpenLayers atlas maps. Keeps exact pixel
+ * dimensions so map coordinates stay 1:1 while cutting multi-MB PNGs down ~6x.
+ */
+export async function codexAtlasWebp(sourceFile: string, slug: string, version: string): Promise<CodexArtDerivative | null> {
+  const stamp = sourceStamp(sourceFile);
+  if (!stamp) return null;
+
+  const baseName = `${slug}-${version.replace(/[^a-z0-9_-]/gi, "")}`;
+  const directory = path.join(cacheRoot(), "atlas-maps");
+  const cached = path.join(directory, `${baseName}-${stamp}.webp`);
+  const existing = await readFile(cached).catch(() => null);
+  if (existing) return { bytes: existing, contentType: "image/webp" };
+
+  const sharp = (await import("sharp")).default;
+  const bytes = await sharp(sourceFile, { failOn: "error" })
+    .webp({ quality: 88, effort: 4 })
+    .toBuffer()
+    .catch(() => null);
+  if (!bytes || bytes.byteLength >= statSync(sourceFile).size) return null;
+
+  try {
+    mkdirSync(directory, { recursive: true });
+    for (const file of readdirSync(directory)) {
+      if (file.startsWith(`${baseName}-`) && file !== path.basename(cached)) {
+        rmSync(path.join(directory, file), { force: true });
+      }
+    }
+    const temporary = `${cached}.${process.pid}.${stamp}.part`;
+    await writeFile(temporary, bytes);
+    renameSync(temporary, cached);
+  } catch {
+    // Serving the freshly encoded WebP is still safe if cache write fails.
+  }
+
+  return { bytes, contentType: "image/webp" };
+}
+
 /** Drops every derivative. Safe at any time; the next request rebuilds. */
 export function clearCodexArtDerivatives() {
   if (existsSync(cacheRoot())) rmSync(cacheRoot(), { recursive: true, force: true });

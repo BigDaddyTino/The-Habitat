@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/authorization";
 import { findCodexArt } from "@/lib/codex-art";
+import { codexArtSized } from "@/lib/codex-art-derivative";
 import { classDossiers } from "@/lib/class-dossiers";
 import { storyReadRole } from "@/lib/story-codex";
 import { talentClasses } from "@/lib/talent-trees";
@@ -32,7 +33,7 @@ export default async function ClassesPage() {
           const art = keyArt ?? constellation;
           return (
             <Link className={`cls-card${keyArt ? "" : " is-constellation"}`} href={`/codex/classes/${entry.slug}`} key={entry.slug}>
-              {art ? <img alt={`${entry.name} — ${keyArt ? "key art" : entry.constellation}`} src={art} /> : null}
+              {art ? <img alt={`${entry.name} — ${keyArt ? "key art" : entry.constellation}`} src={codexArtSized(art, 640)} /> : null}
               {keyArt ? null : <span className="cls-card-slot">key art slot — Sol · <code>private/codex-art/classes/{entry.slug}.png</code></span>}
               <div className="cls-card-copy">
                 <i>{entry.archetype}</i>

@@ -4,6 +4,7 @@ import { bloomfallAbilitySentence, type BloomfallAbility } from "@/lib/bloomfall
 import { mythicFieldGuide } from "@/lib/mythic-field-guide";
 import { requireRole } from "@/lib/authorization";
 import { codexArtSlot, findCodexArt } from "@/lib/codex-art";
+import { codexArtSized } from "@/lib/codex-art-derivative";
 import { CodexProse } from "@/components/codex-prose";
 import { mythicAbilitySlug, mythicDossiers, mythicSlugs } from "@/lib/mythic-dossier";
 import { storyReadRole } from "@/lib/story-codex";
@@ -40,7 +41,7 @@ function Art({ slug, className, glyph }: { slug: string; className: string; glyp
   const url = findCodexArt("bosses", slug);
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <figure className={`${className} has-art`}><img alt="" src={url} /></figure>;
+    return <figure className={`${className} has-art`}><img alt="" src={codexArtSized(url, 960)} /></figure>;
   }
   return (
     <figure className={className}>
@@ -56,7 +57,7 @@ function AbilityTile({ ability }: { ability: BloomfallAbility }) {
     <li className="mb-ability">
       <span className="mb-ability-icon" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {url ? <img alt="" src={url} /> : <span className="mb-ability-glyph">◆</span>}
+        {url ? <img alt="" src={codexArtSized(url, 96)} /> : <span className="mb-ability-glyph">◆</span>}
       </span>
       <span className="mb-ability-body">
         <strong>{ability.name}</strong>
@@ -79,7 +80,7 @@ export default async function MythicBossPage({ params }: { params: Promise<{ slu
   const phases = guide.phases ?? [];
 
   return (
-    <main className="play mythic-boss">
+    <section className="page-shell codex-shell play mythic-boss">
       <header className="mb-hero">
         <div className="mb-hero-text">
           <p className="mb-eyebrow">{dossier.regionLabel} — {dossier.eyebrow}</p>
@@ -95,7 +96,7 @@ export default async function MythicBossPage({ params }: { params: Promise<{ slu
         </div>
         {heroUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <figure className="mb-hero-art has-art"><img alt="" src={heroUrl} /></figure>
+          <figure className="mb-hero-art has-art"><img alt="" src={codexArtSized(heroUrl, 960)} /></figure>
         ) : (
           <figure className="mb-hero-art">
             <span aria-hidden="true" className="mb-glyph">◗</span>
@@ -161,7 +162,7 @@ export default async function MythicBossPage({ params }: { params: Promise<{ slu
             <h2>{phase.name}</h2>
             {index === 0 && personUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <figure className="mb-phase-art has-art"><img alt="" src={personUrl} /></figure>
+              <figure className="mb-phase-art has-art"><img alt="" src={codexArtSized(personUrl, 960)} /></figure>
             ) : null}
             {index === 0 && !personUrl && dossier.personSlug ? (
               <figure className="mb-phase-art">
@@ -169,7 +170,7 @@ export default async function MythicBossPage({ params }: { params: Promise<{ slu
                 <figcaption className="play-artslot">art slot — Sol · <code>{codexArtSlot("characters", dossier.personSlug)}</code></figcaption>
               </figure>
             ) : null}
-            <p className="mb-phase-what"><CodexProse text={phase.what.replace(/\*([^*]+)\*/g, "$1")} /></p>
+            <p className="mb-phase-what"><CodexProse text={phase.what} /></p>
           </div>
           <ul className="mb-abilities">
             {phase.abilities.map((ability) => <AbilityTile key={ability.name} ability={ability} />)}
@@ -246,6 +247,6 @@ export default async function MythicBossPage({ params }: { params: Promise<{ slu
           </section>
         ) : null}
       </div>
-    </main>
+    </section>
   );
 }
