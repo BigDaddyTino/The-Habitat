@@ -11,7 +11,7 @@ This is the implementation source of truth. Checked items are built and locally 
 - [x] Wing-level visual elevation across Broadcast (`/streams`), Rewards/Quests/Leaderboards/Seasons (`leaderboards.css`, `seasons.css`), Chronicle & Halls, Members & Profile (`members.css`), Martino Story Codex & Play wings (`play.css`, `classes.css`, `nation.css`, `bosses.css`), World Connection Panel (`world-connection-panel.css`), and Admin Watch Tower & Pulse (`admin-suite.css`, `pulse.css`).
 - [x] Pass 3 live-QA refinements: solid opaque header/Codex dropdown panels without nested `backdrop-filter` or `opacity: 0` paint-stall keyframes, header z-index hierarchy (`50`/`60`), active pathname highlighting for `/leaderboards` scope tabs (`leaderboard-scope-tabs.tsx`), legible charcoal-bronze disabled join button plate for sleeping worlds, `/admin` mobile sub-nav right-edge scroll fade, and full-width `/admin/operations` refresh button alignment.
 - [x] Verified locally: `pnpm --filter @habitat/web typecheck` (0 errors), `lint` (0 errors), and `test` (642/642 passing).
-- [ ] Re-verify live production build after Pass 3 deploy at 1440x900 and 390x844 across all updated menus and wings.
+- [x] Verified live production release `.next-20261218-154142` across Desktop (`1440×900`), Tablet (`900×900`), and Mobile (`390×844`) viewports on all wings: HTTP 200, 0 console/CSP/network errors, 0 broken images, 0px horizontal overflow, immediate no-hover dropdown paint on `/` and mobile `/codex`, active `/leaderboards` scope tabs, legible disabled join button on sleeping worlds, mobile `/admin` sub-nav fade, and flush `/admin/operations` refresh alignment.
 
 ## 2026-11-02 - Project Zomboid native crash recovery
 
