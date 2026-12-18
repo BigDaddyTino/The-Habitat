@@ -103,7 +103,7 @@ test("the production Atlas audit adapter is read-only and the commands cannot im
   const adapter = await readFile(path.join(process.cwd(), "scripts", "lib", "atlas-integrity-db.ts"), "utf8");
   assert.match(adapter, /findMany/);
   assert.doesNotMatch(adapter, /\.(create|update|upsert|delete|createMany|updateMany|deleteMany)\s*\(/);
-  for (const filename of ["audit-story-atlas.ts", "generate-atlas-migration-manifests.ts"]) {
+  for (const filename of ["audit-release.ts", "cut-story-release.ts"]) {
     const command = await readFile(path.join(process.cwd(), "scripts", filename), "utf8");
     assert.doesNotMatch(command, /seed-story-atlas|ingest-story-seed|prisma\/seed/);
   }

@@ -9,11 +9,11 @@ When an adapter returns a current named player snapshot, the worker persists tha
 | Game | Live observation | Roster/history sources | Important limit |
 | --- | --- | --- | --- |
 | Valheim | Process telemetry and GameDig when public query is configured | HabitatCore Chronicle plus timestamp-paired Steam connect/disconnect logs | Crossplay query player counts are treated as unsupported unless another verified source exists |
-| Palworld | Official LAN-only REST API with agent-local password | REST player observations and optional game-data snapshot for offline actors | REST/admin endpoints are never public; presence tracking needs real join/leave baseline validation |
-| Enshrouded | Process telemetry and verified GameDig query | Accepted Steam sessions; persona reconciliation can replace `Steam ####` display fallbacks | A Steam name is only a display improvement, not ownership proof by itself |
-| Project Zomboid | Process telemetry and verified GameDig query | Named Steam connection logs | Rich death/event data remains unavailable pending a reliable source |
-| 7 Days to Die | Process telemetry and verified GameDig query | Persistent player XML and verified Steam-backed identity evidence | Telnet/RCON is not exposed to the portal |
-| RuneScape: Dragonwilds | Process telemetry and lifecycle/save-log heartbeats | Dedicated-server session logs when player account/name join/leave lines exist | Retained deployed logs do not yet contain player-session records; player count remains unavailable |
+| Palworld | Official LAN-only REST API with agent-local password (non-loopback TCP 8212 blocked in Windows Firewall; RCON disabled) | Live REST player snapshots on status polls plus offline actor snapshots on `/history` (`PALWORLD_GAME_DATA`) | REST/admin endpoints are never public; mixed-roster snapshots stay strict on live player parsing |
+| Enshrouded | Process telemetry and verified GameDig query (UDP 15636/15637 open) | Accepted Steam sessions across live `enshrouded_server.log` and rotated `backup\*.log` with real timestamps derived from file mtime minus log offset | A Steam name is only a display improvement, not ownership proof by itself |
+| Project Zomboid | Process telemetry and verified GameDig query | Build 42 `*_user.txt` named Steam connection, respawn-safe timed session, and verified SteamID64 death logs | Classpath matches Build 42 (`java/projectzomboid.jar` + `java/*`) |
+| 7 Days to Die | Process telemetry and verified GameDig query | Persistent `players.xml` under `C:\ProgramData\The Habitat\game-data\7-days-to-die\Saves\East Bovopofu Valley\HabitatLife\` and verified Steam-backed identity evidence | Telnet/RCON disabled and never exposed to the portal |
+| RuneScape: Dragonwilds | Process telemetry and lifecycle/save-log heartbeats | Dedicated-server logs plus pre-stop/restart log archives under `C:\ProgramData\The Habitat\game-data\dragonwilds-log-archive\` | Retained deployed logs do not yet contain player-session records; player count remains unavailable |
 
 ## History ingestion
 
@@ -29,6 +29,7 @@ Supported source kinds are:
 - `ENSHROUDED_LOG`
 - `SEVEN_DAYS_PLAYERS_XML`
 - `DRAGONWILDS_LOG`
+- `PALWORLD_GAME_DATA`
 
 The worker rescans configured sources on the configured interval, deduplicates normalized evidence, and creates retained roster/Chronicle data. Only measured, timestamp-paired sessions with verified ownership qualify as playtime for XP. Other evidence can remain visible, earn history-specific achievements where explicitly defined, and become attributable once ownership is proven.
 

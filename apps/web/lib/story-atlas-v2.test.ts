@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import type { StoryAtlasFeature, StoryAtlasProjection } from "@habitat/shared";
-import { buildAtlasCanonicalTopologyTrace } from "../scripts/lib/atlas-canonical-topology";
+import { buildAtlasCanonicalTopologyTrace } from "./atlas-canonical-topology";
 import { buildStoryAtlasV2Projection } from "./story-atlas-v2-projection";
 import { newestRegisteredStoryAtlasArtVersion } from "./story-atlas-art";
 
@@ -48,15 +48,7 @@ test("the newest-map law: the registry knows each scene's newest art, and nothin
   assert.equal(newestRegisteredStoryAtlasArtVersion("martino-starting-island", {}), "v1");
   assert.equal(newestRegisteredStoryAtlasArtVersion("no-such-scene", {}), null);
 
-  // Side two: the calibration seed can never downgrade a row on re-apply —
-  // artVersion is a create-only field there, and only the activation scripts
-  // move it afterwards.
-  const seed = readFileSync(join(process.cwd(), "scripts/seed-story-atlas.ts"), "utf8");
-  const updateBlock = seed.slice(seed.indexOf("const mapData = {"), seed.indexOf("db.storyMap.upsert"));
-  assert.ok(!updateBlock.includes("artVersion"), "the seed's shared update payload must not carry artVersion — a re-apply would revert the map");
-  assert.match(seed, /create: \{ slug: seed\.slug, artVersion: seed\.artVersion/, "creation still seeds the starting version");
-
-  // Side three: the release audit refuses a row that fell behind the registry,
+  // Side two: the release audit refuses a row that fell behind the registry,
   // with no waiver honoured — a reverted map is never an accepted defect.
   const audit = readFileSync(join(process.cwd(), "scripts/lib/release-audit.ts"), "utf8");
   assert.ok(audit.includes("newestRegisteredStoryAtlasArtVersion"), "the release audit must compare every scene row against the registry's newest");

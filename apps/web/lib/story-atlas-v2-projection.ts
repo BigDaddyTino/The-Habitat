@@ -11,7 +11,7 @@ import {
   type StoryAtlasProjection,
   type StoryMapPoint,
 } from "@habitat/shared";
-import { analyzeAtlasCanonicalTopology, buildAtlasCanonicalTopologyTrace } from "../scripts/lib/atlas-canonical-topology";
+import { analyzeAtlasCanonicalTopology, buildAtlasCanonicalTopologyTrace } from "./atlas-canonical-topology";
 
 function geometryPoints(area: AtlasDerivedTopologyArea) { return area.geometry.type === "POLYGON" ? area.geometry.coordinates.flat() : area.geometry.coordinates.flat(2); }
 function boundsFor(area: AtlasDerivedTopologyArea): AtlasV2RegionProjection["bounds"] { const points = geometryPoints(area); return [Math.min(...points.map((point) => point[0])), Math.min(...points.map((point) => point[1])), Math.max(...points.map((point) => point[0])), Math.max(...points.map((point) => point[1]))]; }

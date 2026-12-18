@@ -1,4 +1,4 @@
-import { atlasTopLevelRegionSlugs } from "./atlas-canonical-topology";
+import { atlasTopLevelRegionSlugs } from "../../lib/atlas-canonical-topology";
 
 export type GeographicClass = "WORLD_REGION" | "MAJOR_WATER" | "NESTED_REGION" | "SETTLEMENT" | "CITY" | "DISTRICT" | "SITE" | "LANDMARK" | "ISLAND" | "FACILITY" | "UNKNOWN_PLACE_TYPE";
 export type GeographicEntry = {

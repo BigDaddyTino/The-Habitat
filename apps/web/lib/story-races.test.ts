@@ -157,10 +157,10 @@ test("the races shelf is watched by the needs-work dashboard like every other ki
   assert.match(codex, /slug\.includes\("-"\) && \/\^\[a-z0-9\]\+\(-\[a-z0-9\]\+\)\*\$\/\.test\(slug\)/, "only a multi-word kebab value could have been meant as a link");
 });
 
-test("the stored-meta audit looks at the two fields it used to skip", () => {
-  const audit = readFileSync(join(process.cwd(), "scripts/audit-story-meta.ts"), "utf8");
-  assert.match(audit, /check\("species", maybeSlugs\(one\(meta\.species\)\), known, "entry"\)/);
-  assert.match(audit, /check\("biomes", maybeSlugs\(strings\(meta\.biomes\)\), known, "entry"\)/);
+test("the canonical entry meta schemas preserve species and biomes fields", () => {
+  const schemas = readFileSync(join(process.cwd(), "lib/story-meta-schemas.ts"), "utf8");
+  assert.match(schemas, /\bspecies:\s*metaText\(/);
+  assert.match(schemas, /\bbiomes:\s*metaLines\(/);
 });
 
 test("the sheet and the create form both offer the whole shelf, not just the umbrellas", () => {

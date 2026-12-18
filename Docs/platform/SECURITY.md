@@ -21,7 +21,10 @@
 - Discord access is invite-only; the bootstrap-admin email is an untracked temporary setting.
 - Server-side role checks protect every privileged route. Client visibility is never authorization.
 - Steam ownership is accepted only after server-side Steam OpenID validation.
-- Avatar uploads are magic-byte checked, stored under generated UUID names, and served through a path-restricted route when external storage is configured.
+- Avatar uploads verify same-origin headers, check magic bytes, re-encode through `sharp` to EXIF-stripped WebP (max 512x512) under generated UUID names, and serve through a path-restricted route when external storage is configured.
+- Steam and Twitch OAuth link callbacks perform conflict checks and nonce consumption atomically inside serializable database transactions.
+- Web responses emit a strict `Content-Security-Policy` header alongside HSTS, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff`.
+- `/dev/season-trophies` refuses production requests unconditionally (`NODE_ENV === "production"`).
 - User-entered social handles are unverified metadata and are never treated as a live provider connection.
 - Identity ownership changes are previewed, conflict-checked, written to an append-only ownership ledger, and reversible. Approval past a severe conflict and every rollback require a typed confirmation, and conflicts are re-detected inside the write transaction so a stale preview cannot authorise a change.
 - Provider identifiers are never rendered on claim surfaces; those views report only whether proof exists and whether it matches.

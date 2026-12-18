@@ -46,7 +46,7 @@ and that the dump file still exists beneath the configured backup root with the
 recorded non-zero size. Moving or deleting the dump makes the next Pulse cycle
 fail the signal even if `latest.json` was left behind.
 
-Full reference, including the OpenTelemetry stack: `Docs/OBSERVABILITY.md`.
+Full reference, including the OpenTelemetry stack: `Docs/platform/OBSERVABILITY.md`.
 
 ## Steam and Club provider rollout
 
@@ -65,11 +65,11 @@ To stop new external calls, remove the relevant key and restart the worker. To d
 
 ## Server operations
 
-Admins submit typed-confirmed `start`, `stop`, `restart`, or `update` requests. They are persisted, audited, and dispatched by the worker only to agent-configured named Windows services.
+Admins use two-tap inline confirmation on `/admin/operations` (or typed-confirmed server actions) to submit `start`, `stop`, `restart`, or `update` requests. Requests are persisted, audited, and dispatched concurrently per world by the worker only to agent-configured named Windows services.
 
 - Confirm the intended world and action before submitting.
 - A successful service wrapper transition is not sufficient: the agent verifies the configured game process has exited for stops.
-- `update` requires the game service to be stopped first.
+- `update` stops a running world, updates/validates via SteamCMD, and restores the world's prior state: running worlds start back up, while `SLEEPING` worlds return to `SLEEPING` (`finalState: "STOPPED"`).
 - A command failure remains in the audit/queue history; do not retry by inventing an agent URL, process name, or command.
 - Existing manual server instances must be stopped before starting the matching Habitat service.
 
@@ -125,6 +125,8 @@ git clone "N:\The Habitat\backups\repository\habitat-<stamp>.bundle" "C:\The Hab
 ```
 
 Restore configuration archives by hand. They can contain live secrets. Repository bundles include committed history only; uncommitted files are not a backup.
+
+On `MartServ102`, run or schedule `apps/agent/scripts/backup-agent-config.ps1 -InstallTask -At 04:15` to back up untracked agent, DNS, WinSW, SteamCMD update-workflow, and game-server configuration files into an Administrators/SYSTEM-only folder at `O:\Backups\Habitat-Agent-Config\`.
 
 ## Production recovery validation
 

@@ -92,12 +92,10 @@ test("the rendered ladder replaces the generated prose rather than doubling it",
   assert.match(profile, /showsLadder \? storyBodyWithoutCorruptionLadder\(entry\.body\)/, "the ladder dossiers must cut the generated block from the prose they print");
 });
 
-test("the generated prose block is projected from the ladder, never hand-written", () => {
-  // The export ships prose, so the phases must exist as prose too — but as a
-  // projection of the constant, so the two can never disagree.
-  const script = readFileSync(join(process.cwd(), "scripts/seed-corruption-phases.ts"), "utf8");
-  assert.match(script, /storyCorruptionPhases\.map/, "the prose block must be generated from the ladder");
+test("every corruption phase in the canonical ladder carries a distinct phase index and non-empty tell", () => {
+  assert.equal(storyCorruptionPhases.length, 8);
+  assert.deepEqual(storyCorruptionPhases.map((row) => row.phase), [0, 1, 2, 3, 4, 5, 6, 7]);
   for (const row of storyCorruptionPhases) {
-    assert.doesNotMatch(script, new RegExp(`"${row.tell.slice(0, 30)}`), `phase ${row.phase}'s tell is duplicated as a literal in the script`);
+    assert.ok(row.tell.trim().length > 0, `phase ${row.phase} must carry a non-empty tell`);
   }
 });

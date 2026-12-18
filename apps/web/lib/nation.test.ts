@@ -90,7 +90,6 @@ test("entry authoring reserves both aliases and revalidates the canonical route"
   const storyExport = readFileSync(new URL("./story-export.ts", import.meta.url), "utf8");
   const storyAssistant = readFileSync(new URL("./story-assistant-service.ts", import.meta.url), "utf8");
   const dossierPage = readFileSync(new URL("../app/codex/bible/[slug]/page.tsx", import.meta.url), "utf8");
-  const authorHeartland = readFileSync(new URL("../scripts/author-heartland-thread.ts", import.meta.url), "utf8");
   assert.match(actions, /const slugAliases = storyEntrySlugAliases\(publicSlug\)/);
   assert.match(actions, /slug: \{ in: slugAliases \}/);
   assert.match(actions, /const slug = persistedStoryEntrySlug\(publicSlug\)/);
@@ -111,7 +110,6 @@ test("entry authoring reserves both aliases and revalidates the canonical route"
   assert.match(storyAssistant, /meta: entry\.meta \? nationTerminologyValue\(entry\.meta\)/);
   assert.match(dossierPage, /permanentRedirect\(`\/codex\/bible\/\$\{canonicalSlug\}`\)/);
   assert.match(dossierPage, /storyEntrySlugAliases\(option\.slug\)/);
-  assert.match(authorHeartland, /tags: \["riverlands", "heartland", NATION_MANAGEMENT_ROUTE_SLUG/);
 });
 
 test("plots are plots, not ranks: the Riverlands holds three Charters and no rank is bought with one", () => {

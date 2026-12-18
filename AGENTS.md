@@ -13,5 +13,5 @@
 - Keep TypeScript strict and package boundaries clear.
 - Put cross-package domain types in `packages/shared`.
 - Keep game-specific behavior in isolated adapters when that phase begins.
-- Update `docs/BUILD_STATUS.md` as phases move forward.
+- Update `Docs/platform/BUILD_STATUS.md` as phases move forward.
 - Do not add real credentials or infrastructure addresses to Git.

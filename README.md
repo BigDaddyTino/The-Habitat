@@ -6,11 +6,11 @@ It combines verified server monitoring and historical game evidence with member 
 
 ## Current state
 
-- Production topology is MartServ101 web/worker/PostgreSQL and MartServ102 private Habitat Agent/game services.
+- Production runs on one unified `main` branch across MartServ101 (web, worker, PostgreSQL, Cloudflare Tunnel) and MartServ102 (private Habitat Agent and managed game services).
 - The dashboard reads persisted registry, telemetry, Chronicle, roster, and reward data from PostgreSQL. Seed content is never represented as live telemetry.
 - The worker consumes only the private, authenticated agent API. The public web app never exposes game ports, management APIs, RCON, Telnet, agent routes, or database access.
 - Unclaimed observations are retained and labeled as provisional. They earn no profile benefits until a claim is approved or the owner proves a matching Steam identity; reconciliation then safely attaches the verified history and rewards.
-- Phase 13 production hardening is underway. Cloudflare publication, full backup/restore, and both-host reboot recovery are complete; see [Build Status](Docs/BUILD_STATUS.md) for the remaining audit work.
+- See [Build Status](Docs/platform/BUILD_STATUS.md) and [Docs Index](Docs/README.md) for current platform status and runbooks.
 
 ## Main surfaces
 
@@ -40,14 +40,15 @@ pnpm build
 
 ## Documentation
 
-- [Architecture](Docs/ARCHITECTURE.md)
-- [Authentication and identity](Docs/AUTHENTICATION.md)
-- [Game adapters and history](Docs/GAME_ADAPTERS.md)
-- [Progression and rewards](Docs/PROGRESSION.md)
-- [Operations and backup](Docs/OPERATIONS.md)
-- [Security](Docs/SECURITY.md)
-- [Deployment index](Docs/DEPLOYMENT.md)
-- [Build status](Docs/BUILD_STATUS.md)
+- [Documentation Index](Docs/README.md)
+- [Architecture](Docs/platform/ARCHITECTURE.md)
+- [Authentication and identity](Docs/platform/AUTHENTICATION.md)
+- [Game adapters and history](Docs/platform/GAME_ADAPTERS.md)
+- [Progression and rewards](Docs/platform/PROGRESSION.md)
+- [Operations and backup](Docs/platform/OPERATIONS.md)
+- [Security](Docs/platform/SECURITY.md)
+- [Deployment index](Docs/platform/DEPLOYMENT.md)
+- [Build status](Docs/platform/BUILD_STATUS.md)
 
 ## Security posture
 
