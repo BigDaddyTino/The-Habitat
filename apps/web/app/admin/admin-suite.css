@@ -275,7 +275,8 @@
 
 /* ---------- Visual elevation ---------- */
 /* Paint only, so the breakpoints above keep control of layout, including the
-   reliquary's mobile spacing. Tokens come from habitat-theme.css. */
+   reliquary's mobile spacing. Two exceptions are marked below: the operations intro
+   width and the phone tab bar's end padding. Tokens come from habitat-theme.css. */
 
 /* The site canvas shows through, with one brass aura under the banner. */
 .admin-suite-shell { background: radial-gradient(ellipse 84% 460px at 50% 0, rgba(214, 164, 84, .1), transparent 74%); }
@@ -363,7 +364,31 @@
 .title-ledger-icon { box-shadow: var(--bevel-lit), 0 6px 14px -8px rgba(0, 0, 0, .9); }
 .title-ledger-holders { font-variant-numeric: tabular-nums; }
 
+/* Layout exception: the operations intro spans the page, so its refresh button lines
+   up with the right edge of the world cards. The copy keeps a readable measure. */
+.admin-suite-shell > .page-shell .page-intro.operation-intro { max-width: none; }
+.admin-suite-shell > .page-shell .page-intro.operation-intro > p { max-width: 720px; }
+
+/* The same frame as .connection-refresh on the world pages. */
+.admin-suite-shell .operation-refresh { border-color: #5c5a45; background: linear-gradient(180deg, #1c231d, #0f1511); box-shadow: var(--bevel); color: var(--paper); transition: transform .25s var(--ease-out-expo), border-color .2s ease, box-shadow .25s ease, color .2s ease; }
+.admin-suite-shell .operation-refresh svg { transition: transform .6s var(--ease-out-expo); }
+.admin-suite-shell .operation-refresh:hover:not(:disabled) { border-color: #d3b16b; box-shadow: var(--bevel-lit), 0 0 0 3px rgba(222, 190, 122, .1); color: #fff0cc; }
+.admin-suite-shell .operation-refresh:hover:not(:disabled) svg { transform: rotate(180deg); }
+.admin-suite-shell .operation-refresh:active:not(:disabled) { transform: translateY(1px); }
+
+/* Layout exception: the tab bar scrolls sideways here, so its right edge fades to show
+   there is more. The extra end padding lets the last tab scroll clear of the fade. */
+@media (max-width: 800px) {
+  .admin-suite-nav {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+  .admin-suite-nav > .content-shell { padding-right: 32px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .admin-suite-shell .operation-refresh:hover:not(:disabled) svg,
+  .admin-suite-shell .operation-refresh:active:not(:disabled) { transform: none; }
   .admin-suite-nav a::after { transform: none; transition: none; }
   .admin-command-card:hover,
   .admin-command-card:focus-visible,

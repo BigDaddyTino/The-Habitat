@@ -73,7 +73,9 @@ body[data-habitat-sky]::before {
 }
 
 /* ---------- Keyframes ---------- */
-@keyframes habitat-panel-reveal { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+/* Menus drop in but never fade. Chromium can hold a new popup on its first frame
+   until the pointer moves, so frame 0 has to be fully visible. */
+@keyframes habitat-panel-reveal { 0% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
 @keyframes habitat-signal { 0% { opacity: .75; transform: scale(.6); } 70%, 100% { opacity: 0; transform: scale(1.75); } }
 @keyframes habitat-ember-breathe { 0%, 100% { opacity: .3; } 50% { opacity: .85; } }
 @keyframes habitat-alert-pulse { 0%, 100% { opacity: .25; } 45% { opacity: 1; } }
@@ -83,6 +85,9 @@ body[data-habitat-sky]::before {
 @keyframes habitat-specular-hover { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(100%); } }
 
 /* ---------- Header ---------- */
+/* Above every hero and sticky sub-nav (.codex-navigation is 38, .admin-suite-nav is
+   12), and below the drawers and dialogs, which start at 60. */
+.site-header { z-index: 50; }
 body[data-habitat-sky] .site-header {
   border-bottom-color: transparent;
   background: linear-gradient(180deg, rgba(255, 240, 206, .04), transparent 64%), var(--header-bg, rgba(14, 18, 15, .88));
@@ -181,14 +186,20 @@ body[data-habitat-sky] .site-header {
 .header-actions .profile-link.is-active svg { color: #e7c681; filter: drop-shadow(0 0 6px var(--brass-glow)); }
 
 .nav-cluster[open] .nav-cluster-panel,
-.mobile-navigation[open] .mobile-navigation-panel { animation: habitat-panel-reveal .32s var(--ease-out-expo); }
-.nav-cluster-panel {
-  border-color: var(--brass-line-strong);
-  background: linear-gradient(180deg, rgba(29, 34, 28, .985), rgba(13, 17, 14, .99));
-  box-shadow: var(--bevel-lit), var(--shadow-popover);
-  transform-origin: 82% 0;
+.mobile-navigation[open] .mobile-navigation-panel { animation: habitat-panel-reveal .22s var(--ease-out-expo) both; }
+/* Menus are solid. They hang inside bars that already blur the page, and a second
+   backdrop-filter in there stalls Chromium's paint and lets headlines show through. */
+.nav-cluster-panel,
+.mobile-navigation-panel {
+  background: linear-gradient(180deg, #1b201a, #0c100d);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.mobile-navigation-panel { transform-origin: 50% 0; }
+.nav-cluster-panel {
+  z-index: 60;
+  border-color: var(--brass-line-strong);
+  box-shadow: var(--bevel-lit), var(--shadow-popover);
+}
 .site-header nav .nav-cluster-panel a { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
 .site-header nav .nav-cluster-panel a:hover,
 .site-header nav .nav-cluster-panel a:focus-visible { background: rgba(222, 190, 122, .09); box-shadow: inset 2px 0 0 rgba(231, 198, 129, .55); }
@@ -1180,12 +1191,14 @@ body[data-habitat-sky] .site-header {
 .codex-navigation a:focus-visible,
 .codex-navigation .codex-nav-group > button:focus-visible { outline: 2px solid #e2c587; outline-offset: -2px; }
 
+/* Solid for the same reason as the header menus. */
 .codex-nav-menu {
   border-color: var(--brass-line-strong);
-  background: linear-gradient(180deg, rgba(29, 31, 25, .985), rgba(11, 14, 12, .99));
+  background: linear-gradient(180deg, #1c1f19, #0b0e0c);
   box-shadow: var(--bevel-lit), var(--shadow-popover);
-  transform-origin: 24px 0;
-  animation: habitat-panel-reveal .3s var(--ease-out-expo);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: habitat-panel-reveal .22s var(--ease-out-expo) both;
 }
 .codex-nav-menu a:hover,
 .codex-nav-menu a:focus-visible { background: rgba(222, 190, 122, .09); box-shadow: inset 2px 0 0 rgba(231, 198, 129, .55); }

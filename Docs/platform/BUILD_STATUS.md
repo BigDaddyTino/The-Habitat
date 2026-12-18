@@ -4,13 +4,14 @@ Last updated: 2026-12-18
 
 This is the implementation source of truth. Checked items are built and locally validated; unchecked items are intentionally pending, require real-world verification, or remain outside the approved scope. Seeded registry/content data is never a claim of live telemetry.
 
-## 2026-12-18 - Full visual elevation (Claude Opus Passes 1 & 2)
+## 2026-12-18 - Full visual elevation (Claude Opus Passes 1–3)
 
 - [x] Master visual layer in `apps/web/app/habitat-theme.css` (imported after `globals.css` in `layout.tsx`): surface elevation & machined brass tokens, fixed atmospheric room canvas with four-sky lighting (`ambient-rewards.css`), frosted glass header with active-section highlighting (`header-nav-link.tsx`) and semantic telemetry pill, diamond-rule footer, card depth & diagonal hover sheen, recessed inputs, brass focus halos, progress-bar shimmers, and full `prefers-reduced-motion` gating.
 - [x] Intentional world-card state framing: `SLEEPING` uses full-opacity moonlit slate with no pulsing, `ONLINE` carries warm hearth glow, `UPDATING`/`STARTING` carry forge-amber highlights, and `DOWN_UNEXPECTEDLY` is the sole crimson danger card.
 - [x] Wing-level visual elevation across Broadcast (`/streams`), Rewards/Quests/Leaderboards/Seasons (`leaderboards.css`, `seasons.css`), Chronicle & Halls, Members & Profile (`members.css`), Martino Story Codex & Play wings (`play.css`, `classes.css`, `nation.css`, `bosses.css`), World Connection Panel (`world-connection-panel.css`), and Admin Watch Tower & Pulse (`admin-suite.css`, `pulse.css`).
+- [x] Pass 3 live-QA refinements: solid opaque header/Codex dropdown panels without nested `backdrop-filter` or `opacity: 0` paint-stall keyframes, header z-index hierarchy (`50`/`60`), active pathname highlighting for `/leaderboards` scope tabs (`leaderboard-scope-tabs.tsx`), legible charcoal-bronze disabled join button plate for sleeping worlds, `/admin` mobile sub-nav right-edge scroll fade, and full-width `/admin/operations` refresh button alignment.
 - [x] Verified locally: `pnpm --filter @habitat/web typecheck` (0 errors), `lint` (0 errors), and `test` (642/642 passing).
-- [ ] Verify live production build at 1440x900 and 390x844 across all wings for overflow, contrast, animations, and reduced motion.
+- [ ] Re-verify live production build after Pass 3 deploy at 1440x900 and 390x844 across all updated menus and wings.
 
 ## 2026-11-02 - Project Zomboid native crash recovery
 
