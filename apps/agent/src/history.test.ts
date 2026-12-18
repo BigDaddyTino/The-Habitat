@@ -219,10 +219,14 @@ test("Project Zomboid Build 42 *_user.txt recovers joins, timed sessions without
     const nested = path.join(directory, "logs_2026-10-31_21-03");
     await mkdir(nested);
     await writeFile(path.join(nested, "2026-10-31_21-03_user.txt"), b42);
+    // Bulky non-user B42 logs in the same directory must be skipped so they do not exhaust maxBytes.
+    await writeFile(path.join(nested, "2026-10-31_21-03_DebugLog-server.txt"), "x".repeat(2_000_000));
+    await writeFile(path.join(nested, "2026-10-31_21-03_PerkLog.txt"), "y".repeat(500_000));
     const server = { key: "project-zomboid", displayName: "PZ", processName: "java", history: [{ kind: "PROJECT_ZOMBOID_LOG", label: "B42", path: directory, maxBytes: 1_048_576 }] } as AgentServerConfiguration;
     const history = await readLegacyHistory(server);
     const source = history.sources[0]!;
     assert.equal(source.filesScanned, 1);
+    assert.equal(source.truncated, false);
     assert.equal(source.evidence.length, 1);
     assert.equal(source.evidence[0]?.kind, "SESSION");
     assert.equal(source.evidence[0]?.durationSeconds, 3_600);

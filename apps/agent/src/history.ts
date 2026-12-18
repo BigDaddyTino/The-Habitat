@@ -17,17 +17,16 @@ const maxSessionSeconds = 7 * 24 * 60 * 60;
 export async function readLegacyHistory(server: AgentServerConfiguration): Promise<AgentLegacyHistory> {
   const parsedSources = await Promise.all((server.history ?? []).map(readSource));
   if (server.query?.type === "palworld" && "gameDataEnabled" in server.query && server.query.gameDataEnabled) {
-    parsedSources.push(await readPalworldGameDataSource(server.query.host, server.query.port, server.query.timeoutMs));
+    const palworldActors = await readPalworldGameDataSource(server.query.host, server.query.port, server.query.timeoutMs);
+    if (palworldActors) parsedSources.push(palworldActors);
   }
   const sources = server.key === "valheim" ? correlateValheimSteamIdentities(parsedSources) : parsedSources;
   return { key: server.key, scannedAt: new Date().toISOString(), sources };
 }
 
-async function readPalworldGameDataSource(host: string, port: number | undefined, timeoutMs: number): Promise<AgentLegacyHistorySource> {
+async function readPalworldGameDataSource(host: string, port: number | undefined, timeoutMs: number): Promise<AgentLegacyHistorySource | null> {
   const players = await observePalworldKnownPlayers(host, port, timeoutMs);
-  if (!players) {
-    return { kind: "PALWORLD_GAME_DATA", label: "Palworld world actors", available: false, truncated: false, filesScanned: 0, evidence: [], events: [] };
-  }
+  if (!players) return null;
   const observedAt = new Date().toISOString();
   const evidence: AgentLegacyPlayerEvidence[] = players.map((player) => ({
     kind: "PARTICIPATION",
@@ -45,7 +44,7 @@ async function readPalworldGameDataSource(host: string, port: number | undefined
 
 async function readSource(configuration: NonNullable<AgentServerConfiguration["history"]>[number]): Promise<AgentLegacyHistorySource> {
   try {
-    const files = await resolveSourceFiles(configuration.path);
+    const files = await resolveSourceFiles(configuration.path, configuration.kind);
     let remainingBytes = configuration.maxBytes;
     let truncated = files.length > 100;
     const evidence: AgentLegacyPlayerEvidence[] = [];
@@ -74,7 +73,11 @@ async function readSource(configuration: NonNullable<AgentServerConfiguration["h
   }
 }
 
-async function resolveSourceFiles(configuredPath: string, maxDepth = 3): Promise<Array<{ path: string; size: number; modifiedAt: number }>> {
+async function resolveSourceFiles(
+  configuredPath: string,
+  kind?: NonNullable<AgentServerConfiguration["history"]>[number]["kind"],
+  maxDepth = 3,
+): Promise<Array<{ path: string; size: number; modifiedAt: number }>> {
   const sourceStats = await stat(configuredPath);
   if (sourceStats.isFile()) return [{ path: configuredPath, size: sourceStats.size, modifiedAt: sourceStats.mtimeMs }];
   if (!sourceStats.isDirectory()) return [];
@@ -93,7 +96,13 @@ async function resolveSourceFiles(configuredPath: string, maxDepth = 3): Promise
     }
   };
   await walk(configuredPath, 0);
-  return files.sort((left, right) => right.modifiedAt - left.modifiedAt || right.path.localeCompare(left.path));
+  const selected = kind === "PROJECT_ZOMBOID_LOG"
+    ? (() => {
+        const b42UserLogs = files.filter((file) => /(?:^|[_-])user\.txt$/i.test(path.basename(file.path)));
+        return b42UserLogs.length > 0 ? b42UserLogs : files;
+      })()
+    : files;
+  return selected.sort((left, right) => right.modifiedAt - left.modifiedAt || right.path.localeCompare(left.path));
 }
 
 const valheimCorrelationWindowMs = 30_000;

@@ -107,7 +107,7 @@ function isAgentServerStatus(value: unknown): value is AgentServerStatus {
 
 function isAgentLegacyHistory(value: unknown): value is AgentLegacyHistory {
   return isRecord(value) && isServerKey(value.key) && isIsoDate(value.scannedAt) && Array.isArray(value.sources) && value.sources.length <= 16 && value.sources.every((source) => {
-    if (!isRecord(source) || !["VALHEIM_LOG", "STEAM_PLATFORM_LOG", "HABITAT_SESSION_JSONL", "HABITAT_CHRONICLE_LOG", "PROJECT_ZOMBOID_LOG", "ENSHROUDED_LOG", "SEVEN_DAYS_PLAYERS_XML", "DRAGONWILDS_LOG"].includes(source.kind as string) || typeof source.label !== "string" || source.label.length < 1 || source.label.length > 80 || typeof source.available !== "boolean" || typeof source.truncated !== "boolean" || !Number.isInteger(source.filesScanned) || !Array.isArray(source.evidence) || source.evidence.length > 5_000 || !Array.isArray(source.events) || source.events.length > 5_000) return false;
+    if (!isRecord(source) || !["VALHEIM_LOG", "STEAM_PLATFORM_LOG", "HABITAT_SESSION_JSONL", "HABITAT_CHRONICLE_LOG", "PROJECT_ZOMBOID_LOG", "ENSHROUDED_LOG", "SEVEN_DAYS_PLAYERS_XML", "DRAGONWILDS_LOG", "PALWORLD_GAME_DATA"].includes(source.kind as string) || typeof source.label !== "string" || source.label.length < 1 || source.label.length > 80 || typeof source.available !== "boolean" || typeof source.truncated !== "boolean" || !Number.isInteger(source.filesScanned) || !Array.isArray(source.evidence) || source.evidence.length > 5_000 || !Array.isArray(source.events) || source.events.length > 5_000) return false;
     return source.evidence.every(isLegacyEvidence) && source.events.every(isLegacyEvent);
   });
 }
