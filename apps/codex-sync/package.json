@@ -1,0 +1,29 @@
+{
+  "name": "@habitat/codex-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bloomfall:verify": "tsx src/verify-bloomfall-development.ts",
+    "lint": "tsc --noEmit",
+    "sync:health": "tsx src/cli.ts health",
+    "sync:import": "tsx src/cli.ts import",
+    "sync:mirror": "tsx src/cli.ts mirror",
+    "sync:mirror:watch": "tsx src/cli.ts mirror --watch",
+    "sync:publish": "tsx src/cli.ts publish",
+    "sync:publish:watch": "tsx src/cli.ts publish --watch",
+    "sync:verify": "tsx src/cli.ts verify",
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@habitat/db": "workspace:*",
+    "@habitat/shared": "workspace:*",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

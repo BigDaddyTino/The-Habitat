@@ -1,0 +1,199 @@
+/* The talent calculator — the Eight Trees, in the codex's own dark palette.
+   Violet is the corruption colour, reserved for the phase-lit branch. */
+
+.talent-shell { --talent-violet: #b98fd6; --talent-violet-dim: rgba(125, 62, 160, .18); }
+.talent-hero { margin-bottom: 22px; }
+.talent-hero h1 { margin: 2px 0 8px; }
+.talent-hero p:last-child { max-width: 720px; color: var(--muted); }
+
+.talent-calculator { display: grid; gap: 18px; }
+
+.talent-classes { display: flex; gap: 6px; flex-wrap: wrap; }
+.talent-classes button { padding: 6px 14px; border: 1px solid var(--line); background: rgba(12, 16, 13, .5); color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.talent-classes button:hover { color: var(--paper); border-color: rgba(198, 151, 76, .5); }
+.talent-classes button.is-active { color: var(--paper); border-color: var(--brass); background: rgba(198, 151, 76, .12); }
+
+.talent-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end; border: 1px solid var(--line); padding: 14px 16px; background: linear-gradient(160deg, rgba(27, 34, 29, .9), rgba(17, 22, 18, .94)); }
+.talent-controls label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.talent-controls label b { color: var(--paper); font-size: 15px; }
+.talent-controls label b.is-terminal-count { color: var(--danger); }
+.talent-controls input[type="range"] { accent-color: var(--brass); }
+.talent-controls small { font-size: 10.5px; }
+.talent-actions { display: flex; gap: 8px; }
+.talent-actions button { display: inline-flex; gap: 6px; align-items: center; padding: 7px 12px; border: 1px solid var(--line); background: rgba(12, 16, 13, .5); color: var(--ink); font-size: 12px; cursor: pointer; }
+.talent-actions button:hover { border-color: var(--brass); color: var(--paper); }
+
+.talent-constellation-note { border: 1px dashed var(--line); padding: 9px 13px; font-size: 12.5px; color: var(--muted); }
+.talent-constellation-note b { color: var(--brass); text-transform: uppercase; letter-spacing: .8px; margin-right: 6px; }
+.talent-artslot { float: right; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); opacity: .8; }
+.talent-artslot code { font-size: 9.5px; }
+
+.talent-constellation-art { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid var(--line); display: block; }
+
+.talent-board { overflow-x: auto; border: 1px solid var(--line); padding: 16px; background: rgba(12, 16, 13, .35); }
+.talent-grid { display: grid; grid-template-columns: repeat(6, minmax(168px, 1fr)); gap: 12px; min-width: 1020px; }
+.talent-branch h3 { font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); text-align: center; margin: 0 0 8px; }
+.talent-branch.is-core h3 { color: var(--brass); }
+.talent-nodes { display: flex; flex-direction: column; gap: 8px; }
+
+.talent-node { position: relative; text-align: left; padding: 8px 10px; border: 1px solid var(--line); background: rgba(27, 34, 29, .75); color: var(--ink); font-size: 12px; cursor: pointer; transition: border-color .12s ease, background .12s ease; }
+.talent-node b { display: block; font-size: 12.5px; padding-right: 26px; color: var(--paper); }
+.talent-node small { display: block; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.talent-cost { position: absolute; top: 7px; right: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.talent-chips { display: block; margin-top: 4px; }
+.talent-chips i { display: inline-block; margin: 2px 4px 0 0; padding: 1px 6px; border: 1px solid; border-radius: 3px; font-style: normal; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .5px; text-transform: uppercase; }
+.chip-spell { color: #7fc7d0; border-color: rgba(127, 199, 208, .6); }
+.chip-ceiling { color: var(--brass); border-color: rgba(198, 151, 76, .6); }
+.chip-weave { color: #8ec98a; border-color: rgba(142, 201, 138, .55); }
+.chip-fork { color: var(--danger); border-color: rgba(200, 90, 80, .55); }
+
+.talent-node.is-open:hover { border-color: var(--brass); background: rgba(198, 151, 76, .1); }
+.talent-node.is-owned { border-color: var(--canon); background: rgba(90, 140, 90, .16); }
+.talent-node.is-owned .talent-cost { color: var(--canon); }
+.talent-node.is-closed, .talent-node.is-poor { opacity: .45; cursor: not-allowed; }
+.talent-node.is-locked { opacity: .35; cursor: not-allowed; border-style: dashed; }
+.talent-node.is-fork:not(.is-locked) { border-color: rgba(200, 90, 80, .5); }
+
+.talent-corrupted { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; min-width: 1020px; }
+.talent-corrupted h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--talent-violet); }
+.talent-corrupted > p { margin: 0 0 10px; font-size: 11.5px; color: var(--muted); }
+.talent-corrupted-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.talent-node.is-corrupt { border-color: rgba(125, 62, 160, .45); background: rgba(125, 62, 160, .07); opacity: .45; cursor: default; }
+.talent-node.is-corrupt .talent-cost { color: var(--talent-violet); }
+.talent-node.is-corrupt.is-lit { opacity: 1; background: var(--talent-violet-dim); border-color: var(--talent-violet); }
+.talent-node.is-corrupt.is-terminal { border-style: dashed; }
+.talent-node.is-corrupt.is-terminal.is-lit { border-color: var(--danger); background: rgba(200, 90, 80, .12); }
+
+.talent-summary { display: grid; gap: 12px; border: 1px solid var(--line); padding: 14px 16px; background: linear-gradient(160deg, rgba(27, 34, 29, .9), rgba(17, 22, 18, .94)); }
+.talent-tally { display: flex; gap: 22px; }
+.talent-tally div { display: grid; }
+.talent-tally b { font-size: 22px; color: var(--paper); font-family: var(--font-mono); }
+.talent-tally span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.talent-hint { margin: 0; font-size: 11.5px; color: var(--muted); }
+.talent-list h4 { margin: 0 0 4px; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--brass); }
+.talent-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 11.5px; color: var(--muted); }
+.talent-list li b { color: var(--ink); }
+.talent-list.is-corrupt-list h4 { color: var(--talent-violet); }
+.talent-terminal { margin: 0; font-size: 12px; color: var(--danger); }
+.talent-plays { margin: 0; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.talent-plays b { color: var(--paper); }
+
+/* The node popout: what actually changes if this node is chosen. */
+.talent-popout-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(6, 9, 7, .72); display: grid; place-items: center; padding: 20px; }
+.talent-popout { width: min(460px, 100%); max-height: 84vh; overflow-y: auto; background: linear-gradient(160deg, rgba(27, 34, 29, .98), rgba(17, 22, 18, .99)); border: 1px solid var(--brass); padding: 16px 18px; }
+.talent-popout header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
+.talent-popout header b { color: var(--paper); font-size: 16px; }
+.talent-popout header span { font-family: var(--font-mono); font-size: 11px; color: var(--brass); }
+.talent-popout header.is-corrupt-head { border-bottom-color: rgba(125, 62, 160, .5); }
+.talent-popout header.is-corrupt-head span { color: var(--talent-violet); }
+.talent-popout-desc { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.talent-popout h4 { margin: 0 0 6px; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--canon); }
+.talent-popout ul { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.talent-popout li { font-size: 13px; color: var(--ink); padding: 5px 9px; background: rgba(12, 16, 13, .55); border-left: 2px solid var(--canon); font-variant-numeric: tabular-nums; }
+.talent-popout-note { margin: 0 0 10px; font-size: 11.5px; color: var(--muted); }
+.talent-popout-terminal { margin: 0 0 10px; font-size: 12.5px; color: var(--danger); }
+.talent-popout-tag { margin: 0 0 8px; font-size: 11.5px; padding: 6px 9px; border: 1px solid; }
+.talent-popout-tag.is-spell { color: #7fc7d0; border-color: rgba(127, 199, 208, .4); }
+.talent-popout-tag.is-ceiling { color: var(--brass); border-color: rgba(198, 151, 76, .4); }
+.talent-popout-tag.is-weave { color: #8ec98a; border-color: rgba(142, 201, 138, .4); }
+.talent-popout-tag.is-fork-tag { color: var(--danger); border-color: rgba(200, 90, 80, .4); }
+.talent-popout footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.talent-popout footer button { padding: 7px 14px; border: 1px solid var(--brass); background: rgba(198, 151, 76, .12); color: var(--paper); font-size: 12.5px; cursor: pointer; }
+.talent-popout footer button:disabled { border-color: var(--line); background: none; color: var(--muted); cursor: not-allowed; }
+.talent-popout footer button.is-refund { border-color: var(--danger); background: rgba(200, 90, 80, .1); }
+.talent-popout footer button:last-child { border-color: var(--line); background: none; color: var(--muted); }
+.talent-popout footer span { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.talent-popout footer span.is-lit-tag { color: var(--talent-violet); }
+
+/* The traced road: while a node is inspected, its path lights on the tree —
+   constellation lines in the same grammar as Sol's star charts. The popout
+   docks right so the tree stays in view behind it. */
+.talent-grid { position: relative; }
+.talent-pathlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+.talent-pathlines line { stroke-linecap: round; }
+.talent-pathlines .line-path { stroke: #ffd98a; stroke-width: 3; opacity: 1; stroke-dasharray: 10 7; animation: talent-trace .7s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 200, 110, 1)) drop-shadow(0 0 14px rgba(198, 151, 76, .7)); }
+.talent-pathlines .line-weave { stroke: #9fe89a; stroke-width: 2.5; opacity: .95; stroke-dasharray: 4 8; animation: talent-trace 1.1s linear infinite; filter: drop-shadow(0 0 6px rgba(142, 201, 138, 1)); }
+.talent-pathlines .line-fork { stroke: #e0705f; stroke-width: 2; opacity: .85; stroke-dasharray: 3 9; filter: drop-shadow(0 0 6px rgba(200, 90, 80, .9)); }
+.talent-pathlines .dot-path { fill: #fff3d6; filter: drop-shadow(0 0 5px rgba(255, 220, 140, 1)) drop-shadow(0 0 12px rgba(198, 151, 76, .9)); }
+.talent-pathlines .dot-weave { fill: #c8f4c5; filter: drop-shadow(0 0 8px rgba(142, 201, 138, 1)); }
+.talent-pathlines .dot-fork { fill: #f0968a; filter: drop-shadow(0 0 8px rgba(200, 90, 80, 1)); }
+@keyframes talent-trace { to { stroke-dashoffset: -17; } }
+
+/* While a road is lit the board goes to night sky, so the road is the light. */
+.talent-board.is-inspecting { background: rgba(3, 5, 4, .96); }
+.talent-board.is-inspecting .talent-node:not(.is-target):not(.is-path):not(.is-weave-far):not(.is-fork-far):not(.is-corrupt) { opacity: .12; }
+.talent-board.is-inspecting .talent-node.is-corrupt { opacity: .1; }
+.talent-board.is-inspecting .talent-node.is-corrupt.is-lit { opacity: .25; }
+.talent-board.is-inspecting .talent-branch h3 { opacity: .3; }
+.talent-board.is-inspecting .talent-corrupted { opacity: .5; }
+.talent-node.is-path { opacity: 1; border-color: rgba(198, 151, 76, .8); box-shadow: 0 0 12px rgba(198, 151, 76, .3), inset 0 0 18px rgba(198, 151, 76, .06); }
+.talent-node.is-weave-far { opacity: 1; border-color: rgba(142, 201, 138, .8); box-shadow: 0 0 12px rgba(142, 201, 138, .3); }
+.talent-node.is-fork-far { opacity: .8; border-color: rgba(200, 90, 80, .8); box-shadow: 0 0 12px rgba(200, 90, 80, .25); }
+.talent-node.is-target { opacity: 1; border-color: #f2e3c4; animation: talent-target-pulse 1.6s ease-in-out infinite; }
+@keyframes talent-target-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px var(--brass), 0 0 16px rgba(198, 151, 76, .5); }
+  50% { box-shadow: 0 0 0 1px var(--brass), 0 0 28px rgba(198, 151, 76, .9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talent-pathlines .line-path, .talent-pathlines .line-weave, .talent-node.is-target { animation: none; }
+  .talent-node.is-target { box-shadow: 0 0 0 1px var(--brass), 0 0 22px rgba(198, 151, 76, .7); }
+}
+
+.talent-popout-backdrop.is-docked { background: linear-gradient(100deg, rgba(6, 9, 7, .12) 42%, rgba(6, 9, 7, .82) 82%); place-items: center end; }
+.talent-popout-backdrop.is-docked .talent-popout { box-shadow: -18px 0 48px rgba(6, 9, 7, .8); }
+.talent-popout-path { margin: 0 0 10px; font-size: 12px; color: var(--muted); padding: 7px 9px; border: 1px solid rgba(198, 151, 76, .35); background: rgba(198, 151, 76, .05); line-height: 1.5; }
+.talent-popout-path b { color: var(--brass); }
+
+@media (max-width: 760px) {
+  .talent-controls { grid-template-columns: 1fr; }
+  .talent-popout-backdrop.is-docked { background: rgba(6, 9, 7, .72); place-items: center; }
+}
+
+/* -- 2026-09-02: icon tiles, hover cards, the backdrop ------------------- */
+/* Every node is an icon tile: icon (or a two-letter glyph until Sol
+   delivers), name, type chip, cost. The flavor line moved into the card. */
+.talent-node { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 6px 28px 6px 6px; min-height: 48px; }
+.talent-node b { padding-right: 0; font-size: 12px; line-height: 1.2; }
+.talent-node-copy { display: grid; gap: 3px; min-width: 0; }
+.talent-icon { width: 34px; height: 34px; object-fit: cover; border: 1px solid var(--line); background: #0d110e; }
+.talent-icon.is-glyph { display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; letter-spacing: .4px; color: var(--brass); background: radial-gradient(circle at 50% 40%, rgba(198, 151, 76, .2), rgba(12, 16, 13, .95) 72%); }
+.talent-icon.is-corrupt-glyph { color: var(--talent-violet); background: radial-gradient(circle at 50% 40%, rgba(125, 62, 160, .3), rgba(12, 16, 13, .95) 72%); }
+.talent-node.is-owned .talent-icon { border-color: var(--canon); box-shadow: 0 0 10px rgba(90, 140, 90, .35); }
+.talent-chips { margin-top: 0; display: flex; flex-wrap: wrap; gap: 3px; }
+.talent-chips i { margin: 0; }
+.talent-kind { display: inline-block; padding: 1px 6px; border: 1px solid; border-radius: 3px; font-style: normal; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .5px; text-transform: uppercase; }
+.talent-kind.is-kind-passive { color: #9fb59a; border-color: rgba(159, 181, 154, .5); }
+.talent-kind.is-kind-active { color: #e0a458; border-color: rgba(224, 164, 88, .6); }
+.talent-kind.is-kind-spell { color: #7fc7d0; border-color: rgba(127, 199, 208, .6); }
+.talent-kind.is-kind-choice { color: #e0705f; border-color: rgba(224, 112, 95, .6); }
+.talent-kind.is-kind-capstone { color: var(--brass); border-color: rgba(198, 151, 76, .7); }
+.talent-kind.is-kind-unlock { color: #c9b8e8; border-color: rgba(201, 184, 232, .55); }
+.talent-kind.is-kind-corrupted { color: var(--talent-violet); border-color: rgba(185, 143, 214, .6); }
+.talent-chips .chip-weave, .talent-chips .chip-fork { padding: 1px 5px; font-size: 9px; }
+
+.talent-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--muted); }
+.talent-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.talent-legend-hint { margin-left: auto; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .6px; text-transform: uppercase; }
+
+/* The backdrop: the class scene under the constellation lines. A dark
+   wash keeps the tiles legible; inspecting deepens it so the road is the light. */
+.talent-board { position: relative; }
+.talent-board.has-backdrop {
+  --talent-backdrop-wash: linear-gradient(180deg, rgba(6, 9, 7, .42), rgba(6, 9, 7, .55) 55%, rgba(6, 9, 7, .78));
+  background-image: var(--talent-backdrop-wash), var(--talent-backdrop);
+  background-size: 100% 100%, cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.talent-board.has-backdrop.is-inspecting { --talent-backdrop-wash: linear-gradient(rgba(3, 5, 4, .88), rgba(3, 5, 4, .88)); }
+.talent-board.has-backdrop .talent-node { background: rgba(17, 22, 18, .93); border-color: rgba(54, 65, 57, .9); }
+.talent-board.has-backdrop .talent-branch h3 { text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
+.talent-board.has-backdrop .talent-corrupted { background: rgba(6, 9, 7, .55); padding: 12px; margin-top: 12px; }
+
+/* The hover card: the node's FF14-style block, floated beside its tile. */
+.talent-board .talent-tooltip { position: absolute; z-index: 8; width: 340px; pointer-events: none; background: linear-gradient(160deg, rgba(27, 34, 29, .98), rgba(17, 22, 18, .99)); border: 1px solid var(--brass); padding: 12px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); }
+.talent-tooltip .ability-card { border: 0; background: none; padding: 0; }
+.talent-popout .ability-card { border: 0; background: none; padding: 0; margin-bottom: 10px; }
+
+@media (hover: none) { .talent-tooltip { display: none; } }
+@media (max-width: 760px) { .talent-tooltip { display: none; } }

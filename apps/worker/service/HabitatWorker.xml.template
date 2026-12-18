@@ -18,6 +18,11 @@
     <autoRollAtTime>00:00:00</autoRollAtTime>
   </log>
   <env name="NODE_ENV" value="production" />
+  <!-- Read-only. The worker never publishes; it reports whether the drive the
+       publisher writes is as new as the codex it came from. Supply it with
+       install-worker.ps1 -SyncRoot, and the Pulse signal reports UNKNOWN and
+       never alerts when it is absent. -->
+{{CODEX_SYNC_ROOT_ENV}}
   <stoptimeout>15sec</stoptimeout>
   <onfailure action="restart" delay="10 sec" />
   <onfailure action="restart" delay="30 sec" />
