@@ -17,3 +17,101 @@
 .season-archive-links>span{grid-template-columns:1fr;font-family:var(--font-mono);font-size:9px;text-transform:uppercase}
 .season-archive .is-processing span,.season-archive .is-processing small{color:var(--muted);font-family:var(--font-mono);font-size:8px;text-transform:uppercase}
 .season-archive .is-processing strong{color:#a49c88}
+
+/* ---------- Visual elevation ---------- */
+/* Paint only, so the breakpoints above keep control of layout. Tokens come from
+   habitat-theme.css. */
+.season-hero { border-color: #8a6f42; border-top-color: #c9a765; box-shadow: var(--bevel-lit), inset 0 0 0 5px rgba(9, 12, 10, .42), inset 0 0 0 6px rgba(222, 190, 122, .16), 0 34px 74px -24px rgba(0, 0, 0, .9); }
+.season-crest span { text-shadow: 0 2px 3px rgba(0, 0, 0, .7), 0 0 28px rgba(240, 178, 92, .5); }
+
+.community-objective { border-color: #7d6540; border-top-color: #d3b16b; box-shadow: var(--bevel-lit), var(--shadow-card); }
+.community-objective-heading > strong,
+.season-progress > div { font-variant-numeric: lining-nums tabular-nums; }
+
+.season-membership-card { border-color: #4d5245; background: linear-gradient(100deg, #1c231d, #111612); box-shadow: var(--bevel-lit), var(--shadow-card); }
+.season-membership-card > svg { filter: drop-shadow(0 0 8px var(--brass-glow)); }
+.season-membership-card button,
+.season-membership-card a { border-color: #a78a52; background: linear-gradient(180deg, #3d321e, #241d11); box-shadow: inset 0 1px 0 rgba(250, 232, 188, .2), 0 10px 20px -12px rgba(0, 0, 0, .9); transition: border-color .2s ease, box-shadow .25s ease, color .2s ease; }
+.season-membership-card button:hover,
+.season-membership-card a:hover { border-color: #e2c382; background: linear-gradient(180deg, #51432a, #2f2616); box-shadow: inset 0 1px 0 rgba(250, 232, 188, .32), 0 0 24px -6px var(--brass-glow); color: #fff0cb; }
+
+/* A finished objective keeps its green top edge: only three sides change on hover. */
+.expedition-grid article,
+.season-quest-grid article { box-shadow: var(--bevel), var(--shadow-card); transition: transform .45s var(--ease-out-expo), border-color .25s ease, box-shadow .45s var(--ease-out-expo); }
+.expedition-grid article:hover,
+.season-quest-grid article:hover {
+  border-right-color: var(--brass-line-strong);
+  border-bottom-color: var(--brass-line-strong);
+  border-left-color: var(--brass-line-strong);
+  box-shadow: var(--bevel-lit), var(--shadow-card-hover), 0 0 36px -12px var(--brass-glow);
+  transform: translateY(-4px);
+}
+
+/* Between seasons the board is a single plaque, so it gets the full treatment: a
+   double hairline (border plus ::before) and engraved corners (::after). */
+.season-empty {
+  position: relative;
+  isolation: isolate;
+  border-color: #8a7145;
+  border-top-color: #d3b16b;
+  background:
+    radial-gradient(ellipse 76% 58% at 50% -6%, rgba(232, 178, 92, .2), transparent 72%),
+    radial-gradient(ellipse 60% 40% at 50% 108%, rgba(220, 107, 50, .1), transparent 72%),
+    linear-gradient(180deg, #221f17, #12160f 56%, #0d110e);
+  box-shadow: var(--bevel-lit), 0 44px 90px -28px rgba(0, 0, 0, .92), 0 0 70px -34px rgba(226, 178, 92, .7);
+}
+.season-empty::before { content: ""; position: absolute; z-index: -1; inset: 9px; border: 1px solid rgba(222, 190, 122, .2); pointer-events: none; }
+.season-empty::after {
+  --rule: linear-gradient(#e2c382, #e2c382);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 15px;
+  background:
+    var(--rule) 0 0 / 30px 1px,
+    var(--rule) 0 0 / 1px 30px,
+    var(--rule) 100% 0 / 30px 1px,
+    var(--rule) 100% 0 / 1px 30px,
+    var(--rule) 0 100% / 30px 1px,
+    var(--rule) 0 100% / 1px 30px,
+    var(--rule) 100% 100% / 30px 1px,
+    var(--rule) 100% 100% / 1px 30px;
+  background-repeat: no-repeat;
+  opacity: .7;
+  pointer-events: none;
+}
+.season-empty > svg { color: #e7c681; filter: drop-shadow(0 0 14px rgba(226, 164, 84, .6)); }
+.season-empty h1 { color: #f6ecd4; text-shadow: 0 2px 2px rgba(0, 0, 0, .6), 0 0 46px rgba(226, 178, 92, .28); }
+
+.season-archive-links a {
+  border-color: #efd79c #b48d46 #8a6a30 #c9a35b;
+  background:
+    linear-gradient(112deg, transparent 43%, rgba(255, 250, 232, .58) 50%, transparent 57%) 130% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #dfc17d, #bd944c 54%, #a98039);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), 0 14px 28px -12px rgba(0, 0, 0, .9), 0 0 30px -12px var(--brass-glow);
+  color: #10140f;
+  font-weight: 700;
+  transition: transform .35s var(--ease-out-expo), box-shadow .3s ease, background-position .8s var(--ease-out-expo);
+}
+.season-archive-links a:hover,
+.season-archive-links a:focus-visible {
+  border-color: #f6e2ae #c9a35b #9a7838 #d9b56c;
+  background:
+    linear-gradient(112deg, transparent 43%, rgba(255, 250, 232, .58) 50%, transparent 57%) -30% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #e8cd8c, #c79e55 54%, #b1883f);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), 0 18px 32px -12px rgba(0, 0, 0, .95), 0 0 0 3px rgba(222, 190, 122, .16), 0 0 36px -6px var(--brass-glow);
+  color: #10140f;
+  transform: translateY(-1px);
+}
+.season-archive-links a:active { box-shadow: inset 0 2px 4px rgba(62, 42, 12, .5); transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .expedition-grid article:hover,
+  .season-quest-grid article:hover,
+  .season-archive-links a:hover,
+  .season-archive-links a:focus-visible,
+  .season-archive-links a:active { transform: none; }
+  .season-archive-links a,
+  .season-archive-links a:hover,
+  .season-archive-links a:focus-visible { background-position: 130% 0, 0 0; }
+}

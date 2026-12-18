@@ -1,3 +1,54 @@
 .leaderboard-tabs,.season-metric-tabs{display:flex;gap:2px;margin:24px 0 42px;border-bottom:1px solid var(--line)}.leaderboard-tabs a,.season-metric-tabs a{display:inline-flex;gap:6px;align-items:center;padding:10px 14px;color:var(--muted);font-family:var(--font-mono);font-size:9px;text-transform:uppercase}.leaderboard-tabs a.active,.season-metric-tabs a.active{border-bottom:2px solid var(--brass);color:var(--paper);background:#d6c3970a}.season-board-community{display:grid;grid-template-columns:1fr auto;gap:18px;padding:24px;border:1px solid #6b5636;background:#1a1812}.season-board-community>div{display:flex;gap:10px;align-items:center}.season-board-community>div>svg{color:var(--brass)}.season-board-community h2{font-size:33px}.season-board-community>strong{font-family:var(--font-display);font-size:38px;color:#e5c271}.season-board-community>strong span{font-family:var(--font-mono);font-size:9px;color:var(--muted)}.season-board-community>i{grid-column:1/-1;height:8px;overflow:hidden;background:#080b09}.season-board-community>i span{display:block;height:100%;background:linear-gradient(90deg,var(--ember),var(--brass))}.season-metric-tabs{margin:30px 0 15px}.season-metric-tabs svg{width:14px}.season-ranking{padding:24px;border:1px solid var(--line);background:var(--panel)}.season-ranking header,.season-ranking header>div{display:flex;justify-content:space-between;gap:10px;align-items:center}.season-ranking header>div{justify-content:flex-start}.season-ranking header svg{color:var(--brass)}.season-ranking header h2{font-size:35px}.season-ranking header>span{color:var(--muted);font-family:var(--font-mono);font-size:9px;text-transform:uppercase}.season-ranking ol{margin:20px 0 0;padding:0;list-style:none}.season-ranking li{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;min-height:58px;border-top:1px solid #d6c3971f}.season-ranking li a,.season-ranking li strong{color:var(--paper);font-size:12px}.season-ranking li small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:8px;text-transform:uppercase}.season-ranking li b{color:var(--brass);font-family:var(--font-display);font-size:25px}.season-ranking .leaderboard-empty{display:flex;gap:8px;align-items:center;padding:30px 0}@media(max-width:600px){.leaderboard-tabs,.season-metric-tabs{overflow-x:auto}.leaderboard-tabs a,.season-metric-tabs a{flex:none}.season-board-community{grid-template-columns:1fr}.season-board-community>i{grid-column:auto}.season-ranking header{align-items:flex-start;flex-direction:column}.season-ranking li{grid-template-columns:30px 1fr}.season-ranking li b{grid-column:2}}
 .leaderboard-scope-nav{padding-top:34px;padding-bottom:0}.leaderboard-scope-nav .leaderboard-tabs{margin:0}
 .season-qualified{display:inline-flex;gap:4px;align-items:center;margin-left:8px;border:1px solid #7f9a6d;padding:2px 5px;background:#1b2416;color:#a9cd97;font-family:var(--font-mono);font-size:7px;font-style:normal;letter-spacing:.5px;text-transform:uppercase;vertical-align:middle}.season-qualified svg{color:#a9cd97}
+
+/* ---------- Visual elevation ---------- */
+/* Paint only, so the breakpoint above keeps control of layout. Tokens come from
+   habitat-theme.css. */
+.leaderboard-tabs,
+.season-metric-tabs { border-bottom-color: var(--brass-line); }
+.leaderboard-tabs a,
+.season-metric-tabs a { position: relative; transition: background-color .2s ease, color .2s ease; }
+/* The tab bar scrolls sideways on phones, so the hover rule stays inside the tab. */
+.leaderboard-tabs a:not(.active)::after,
+.season-metric-tabs a:not(.active)::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #e7c681 24% 76%, transparent);
+  opacity: 0;
+  transform: scaleX(.3);
+  transition: transform .45s var(--ease-out-expo), opacity .2s ease;
+  pointer-events: none;
+}
+.leaderboard-tabs a:hover,
+.season-metric-tabs a:hover { background-color: rgba(222, 190, 122, .06); color: #f0e3c2; }
+.leaderboard-tabs a:not(.active):hover::after,
+.season-metric-tabs a:not(.active):hover::after { opacity: .6; transform: none; }
+.leaderboard-tabs a.active,
+.season-metric-tabs a.active { border-bottom-color: #e2c382; background: radial-gradient(ellipse 88% 116% at 50% 122%, rgba(226, 152, 72, .32), transparent 74%), rgba(222, 190, 122, .06); color: #fbecc6; }
+.leaderboard-tabs a.active svg,
+.season-metric-tabs a.active svg { color: #e7c681; filter: drop-shadow(0 0 6px var(--brass-glow)); }
+.leaderboard-tabs a:focus-visible,
+.season-metric-tabs a:focus-visible { outline-offset: -2px; }
+
+.season-board-community { border-color: #7d6540; border-top-color: #c9a765; background: radial-gradient(ellipse 60% 120% at 92% 0, rgba(226, 152, 72, .14), transparent 72%), linear-gradient(180deg, #231f16, #14160f); box-shadow: var(--bevel-lit), var(--shadow-card); }
+.season-board-community > strong { font-variant-numeric: lining-nums tabular-nums; }
+.season-board-community > i { box-shadow: var(--shadow-well), 0 1px 0 rgba(242, 224, 178, .07); }
+
+.season-ranking { border-top-color: #6d5f3e; background-image: var(--surface-light); box-shadow: var(--bevel-lit), var(--shadow-card); }
+/* The highlight is widened with shadows of its own colour, so no text moves. */
+.season-ranking li { transition: background-color .2s ease, box-shadow .2s ease; }
+.season-ranking li:hover { background-color: rgba(222, 190, 122, .05); box-shadow: -12px 0 0 rgba(222, 190, 122, .05), 12px 0 0 rgba(222, 190, 122, .05); }
+.season-ranking li b,
+.season-ranking .leaderboard-place { font-variant-numeric: lining-nums tabular-nums; }
+.season-ranking li b { transition: color .2s ease; }
+.season-ranking li:hover b { color: #ebcf8f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-tabs a:not(.active)::after,
+  .season-metric-tabs a:not(.active)::after { transform: none; transition: none; }
+}

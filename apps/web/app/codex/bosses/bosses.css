@@ -118,3 +118,33 @@
 .mb-index-body h2 a:hover { color: var(--mb-violet); }
 .mb-index-body .mb-summary { margin-bottom: 12px; }
 @media (max-width: 900px) { .mb-index-card { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Visual elevation ---------- */
+/* Paint only. These pages wear Blackbloom violet, so the light on their edges is
+   violet as well, not the crown's brass. Tokens come from habitat-theme.css. */
+.mythic-boss { --mb-rim: rgba(205, 170, 230, .2); --mb-rim-lit: rgba(214, 180, 238, .4); --mb-bloom: rgba(160, 104, 196, .5); }
+.mb-hero-text h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .6), 0 0 52px rgba(185, 143, 214, .3); }
+
+.mb-hero-art { border-color: #6c5680; box-shadow: 0 0 0 4px rgba(9, 10, 12, .9), 0 0 0 5px rgba(185, 143, 214, .26), 0 30px 64px -22px rgba(0, 0, 0, .92), 0 0 50px -26px var(--mb-bloom); }
+.mb-panel-art,
+.mb-phase-art,
+.mb-transition-art,
+.mb-gallery-art { border-color: #4a4354; box-shadow: 0 16px 32px -20px rgba(0, 0, 0, .9); }
+
+.mb-links a { background: linear-gradient(180deg, rgba(38, 33, 44, .8), rgba(14, 16, 16, .88)); box-shadow: inset 0 1px 0 var(--mb-rim); transition: border-color .2s ease, box-shadow .25s ease, color .2s ease; }
+.mb-links a:hover,
+.mb-links a:focus-visible { box-shadow: inset 0 1px 0 var(--mb-rim-lit), 0 0 22px -7px var(--mb-bloom); }
+
+.mb-panel,
+.mb-strip,
+.mb-fight,
+.mb-phase { border-top-color: #5e4d6e; background-image: linear-gradient(180deg, rgba(185, 143, 214, .06), transparent 130px); box-shadow: inset 0 1px 0 var(--mb-rim), var(--shadow-card); }
+.mb-phase { border-top-color: #7d6393; background-image: radial-gradient(ellipse 80% 200px at 50% 0, rgba(185, 143, 214, .12), transparent 76%); }
+
+.mb-ability { background-image: var(--surface-light); box-shadow: inset 0 1px 0 rgba(205, 170, 230, .1); transition: border-color .2s ease, box-shadow .3s ease; }
+.mb-ability:hover { border-color: #66547a; box-shadow: inset 0 1px 0 var(--mb-rim-lit), 0 14px 28px -20px rgba(0, 0, 0, .95); }
+.mb-ability-icon { border-color: #5e4d6e; box-shadow: 0 0 0 2px rgba(8, 9, 11, .8), 0 6px 14px -7px rgba(0, 0, 0, .9); }
+.mb-transition { box-shadow: inset 0 1px 0 var(--mb-rim); }
+
+.mb-index-card { border-color: #453f4e; border-top-color: #7d6393; background-image: radial-gradient(ellipse 70% 120% at 0 0, rgba(185, 143, 214, .1), transparent 72%); box-shadow: inset 0 1px 0 var(--mb-rim), var(--shadow-card); transition: border-color .25s ease, box-shadow .45s var(--ease-out-expo); }
+.mb-index-card:hover { border-color: #8d70a5; box-shadow: inset 0 1px 0 var(--mb-rim-lit), var(--shadow-card-hover), 0 0 44px -16px var(--mb-bloom); }

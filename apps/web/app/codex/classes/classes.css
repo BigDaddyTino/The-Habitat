@@ -178,3 +178,62 @@
 .cls-foot code { font-size: 10.5px; color: var(--paper); }
 
 @media (max-width: 720px) { .cls-glance { grid-template-columns: 1fr; } .cls-guide-nodes { grid-template-columns: 1fr; } }
+
+/* ---------- Visual elevation ---------- */
+/* Paint only, so the breakpoints above keep control of layout. Tokens come from
+   habitat-theme.css. */
+.cls-hero h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .6), 0 0 48px rgba(226, 178, 92, .24); }
+
+/* ::after is the plate's shading, so the inner hairline takes ::before. */
+.cls-card { border-color: #56503c; border-top-color: #8d7443; box-shadow: var(--shadow-card); transition: transform .45s var(--ease-out-expo), border-color .25s ease, box-shadow .45s var(--ease-out-expo); }
+.cls-card::before { content: ""; position: absolute; z-index: 1; inset: 6px; border: 1px solid rgba(222, 190, 122, .14); border-top-color: rgba(240, 214, 156, .3); pointer-events: none; transition: border-color .3s ease; }
+.cls-card:hover,
+.cls-card:focus-visible { border-color: #d3b16b; box-shadow: var(--shadow-card-hover), 0 0 44px -12px var(--brass-glow); transform: translateY(-4px); }
+.cls-card:hover::before,
+.cls-card:focus-visible::before { border-color: rgba(232, 203, 140, .5); }
+.cls-card img { transition: transform .9s var(--ease-out-expo); }
+
+.cls-title { border-color: #776440; border-top-color: #b4945a; box-shadow: 0 0 0 4px rgba(9, 12, 10, .9), 0 0 0 5px rgba(222, 190, 122, .24), 0 34px 74px -24px rgba(0, 0, 0, .92); }
+.cls-title::after {
+  --rule: linear-gradient(#e2c382, #e2c382);
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 10px;
+  background:
+    var(--rule) 0 0 / 26px 1px,
+    var(--rule) 0 0 / 1px 26px,
+    var(--rule) 100% 0 / 26px 1px,
+    var(--rule) 100% 0 / 1px 26px,
+    var(--rule) 0 100% / 26px 1px,
+    var(--rule) 0 100% / 1px 26px,
+    var(--rule) 100% 100% / 26px 1px,
+    var(--rule) 100% 100% / 1px 26px;
+  background-repeat: no-repeat;
+  opacity: .52;
+  pointer-events: none;
+}
+.cls-title-copy h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .7), 0 10px 34px rgba(0, 0, 0, .85), 0 0 54px rgba(226, 178, 92, .22); }
+.cls-stats span { box-shadow: var(--bevel-lit); font-variant-numeric: tabular-nums; }
+
+.cls-actions a { background-image: linear-gradient(180deg, rgba(250, 226, 170, .13), rgba(250, 226, 170, .015)); box-shadow: var(--bevel-lit), 0 10px 20px -14px rgba(0, 0, 0, .9); transition: border-color .2s ease, box-shadow .25s ease, color .2s ease; }
+.cls-actions a:hover,
+.cls-actions a:focus-visible { border-color: #e2c382; box-shadow: var(--bevel-lit), 0 12px 22px -14px rgba(0, 0, 0, .95), 0 0 24px -7px var(--brass-glow); }
+
+.cls-law { border-top-color: #6d5f3e; box-shadow: var(--bevel-lit), var(--shadow-card); }
+.cls-corrupt { box-shadow: inset 0 1px 0 rgba(200, 160, 226, .16), var(--shadow-card); }
+.cls-guide-branch,
+.cls-weapon,
+.cls-build,
+.cls-teacher:not(.is-reserved) { box-shadow: var(--bevel); }
+.cls-guide-branch.is-core { box-shadow: var(--bevel-lit), 0 0 40px -24px var(--brass-glow); }
+.cls-spell,
+.cls-technique { box-shadow: var(--bevel); transition: border-color .2s ease, box-shadow .3s ease; }
+.cls-spell:hover,
+.cls-technique:hover { box-shadow: var(--bevel-lit), 0 0 24px -10px var(--brass-glow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cls-card:hover,
+  .cls-card:focus-visible,
+  .cls-card:hover img { transform: none; }
+}

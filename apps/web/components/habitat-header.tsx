@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Award, CalendarRange, ChevronDown, Crown, Landmark, LogIn, Menu, NotebookPen, Radio, ScrollText, Settings, Swords, Target, Trophy, UserRound, Users } from "lucide-react";
 import { getPrismaClient } from "@habitat/db/client";
 import { auth } from "@/auth";
+import { HeaderNavLink, HeaderNavSummary } from "@/components/header-nav-link";
 import { NavDisclosure } from "@/components/nav-disclosure";
 import { getLiveStreamSummary } from "@/lib/stream-showcase";
 
@@ -33,22 +34,30 @@ const getRegistryStatus = cache(async (): Promise<{ label: string; tone: "ok" | 
   }
 });
 
-const navigation = [
+type HeaderDestination = { href: string; label: string; icon: typeof Landmark; related?: readonly string[] };
+
+const navigation: HeaderDestination[] = [
   { href: "/", label: "Great Hall", icon: Landmark },
-  { href: "/games", label: "Games", icon: Swords },
+  { href: "/games", label: "Games", icon: Swords, related: ["/worlds", "/club-games"] },
   { href: "/chronicle", label: "Chronicle", icon: ScrollText },
 ];
 
-const communityNavigation = [
+const communityNavigation: HeaderDestination[] = [
   { href: "/members", label: "Members", icon: Users },
 ];
 
-const progressNavigation = [
+const progressNavigation: HeaderDestination[] = [
   { href: "/achievements", label: "Achievements", icon: Award },
   { href: "/leaderboards", label: "Leaderboards", icon: Trophy },
   { href: "/quests", label: "Quests", icon: Target },
   { href: "/seasons", label: "Seasons", icon: CalendarRange },
-  { href: "/halls", label: "Halls", icon: Crown },
+  { href: "/halls", label: "Halls", icon: Crown, related: ["/hall-of-legends", "/hall-of-shame"] },
+];
+
+/** Everything behind the Explore menu, so its summary lights up on those pages. */
+const exploreSections = [
+  "/codex",
+  ...[...communityNavigation, ...progressNavigation].flatMap(({ href, related = [] }) => [href, ...related]),
 ];
 
 export async function HabitatHeader() {
@@ -57,11 +66,11 @@ export async function HabitatHeader() {
   const streamLabel = liveStreams.liveCount > 0 ? `${liveStreams.liveCount} Live` : "Streams";
 
   const streamLink = (
-    <Link href="/streams" aria-label={liveStreams.liveCount > 0 ? `Streams, ${liveStreams.liveCount} live` : "Streams"}>
+    <HeaderNavLink href="/streams" aria-label={liveStreams.liveCount > 0 ? `Streams, ${liveStreams.liveCount} live` : "Streams"}>
       {liveStreams.liveCount > 0
         ? <span className="nav-live-flag"><i aria-hidden="true" /><span>{streamLabel}</span></span>
         : <><Radio aria-hidden="true" size={16} strokeWidth={1.8} /><span>Streams</span></>}
-    </Link>
+    </HeaderNavLink>
   );
 
   return (
@@ -74,23 +83,23 @@ export async function HabitatHeader() {
         </span>
       </Link>
       <nav aria-label="Primary navigation" className="primary-nav">
-        {navigation.map(({ href, label, icon: Icon }) => (
-          <Link href={href} key={href} aria-label={label}>
+        {navigation.map(({ href, label, icon: Icon, related }) => (
+          <HeaderNavLink href={href} key={href} related={related} aria-label={label}>
             <Icon aria-hidden="true" size={16} strokeWidth={1.8} />
             <span className="nav-label">{label}</span>
-          </Link>
+          </HeaderNavLink>
         ))}
         {streamLink}
         <NavDisclosure className="nav-cluster">
-          <summary aria-label="More destinations"><Menu aria-hidden="true" size={16} strokeWidth={1.8} /><span className="nav-label">Explore</span><ChevronDown aria-hidden="true" className="nav-cluster-caret" size={13} /></summary>
+          <HeaderNavSummary aria-label="More destinations" sections={exploreSections}><Menu aria-hidden="true" size={16} strokeWidth={1.8} /><span className="nav-label">Explore</span><ChevronDown aria-hidden="true" className="nav-cluster-caret" size={13} /></HeaderNavSummary>
           <div className="nav-cluster-panel">
             <p>Clubhouse</p>
-            {communityNavigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href}><Icon aria-hidden="true" size={16} /><span>{label}</span></Link>)}
+            {communityNavigation.map(({ href, label, icon: Icon, related }) => <HeaderNavLink href={href} key={href} related={related}><Icon aria-hidden="true" size={16} /><span>{label}</span></HeaderNavLink>)}
             {/* Unreleased plot for a game that has not shipped, so it is only
                 advertised to members who can actually open it. */}
-            {canOpenCodex ? <Link href="/codex"><NotebookPen aria-hidden="true" size={16} /><span>Codex</span></Link> : null}
+            {canOpenCodex ? <HeaderNavLink href="/codex"><NotebookPen aria-hidden="true" size={16} /><span>Codex</span></HeaderNavLink> : null}
             <p>Progress</p>
-            {progressNavigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href}><Icon aria-hidden="true" size={16} /><span>{label}</span></Link>)}
+            {progressNavigation.map(({ href, label, icon: Icon, related }) => <HeaderNavLink href={href} key={href} related={related}><Icon aria-hidden="true" size={16} /><span>{label}</span></HeaderNavLink>)}
           </div>
         </NavDisclosure>
       </nav>
@@ -98,8 +107,8 @@ export async function HabitatHeader() {
         <div className={`header-status status-${registryStatus.tone}`}><span /> {registryStatus.label}</div>
         {session?.user?.isActive ? (
           <>
-            {session.user.role === "ADMIN" ? <Link className="profile-link" href="/admin"><Settings aria-hidden="true" size={15} /> Admin</Link> : null}
-            <Link className="profile-link" href="/profile"><UserRound aria-hidden="true" size={15} /> Profile</Link>
+            {session.user.role === "ADMIN" ? <HeaderNavLink className="profile-link" href="/admin"><Settings aria-hidden="true" size={15} /> Admin</HeaderNavLink> : null}
+            <HeaderNavLink className="profile-link" href="/profile"><UserRound aria-hidden="true" size={15} /> Profile</HeaderNavLink>
           </>
         ) : (
           <Link className="profile-link" href="/sign-in"><LogIn aria-hidden="true" size={15} /> Sign in</Link>
@@ -110,21 +119,21 @@ export async function HabitatHeader() {
         <div className="mobile-navigation-panel">
           <p>Clubhouse</p>
           <nav aria-label="Mobile primary navigation">
-            {navigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href}><Icon aria-hidden="true" size={18} /><span>{label}</span></Link>)}
-            {communityNavigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href}><Icon aria-hidden="true" size={18} /><span>{label}</span></Link>)}
+            {navigation.map(({ href, label, icon: Icon, related }) => <HeaderNavLink href={href} key={href} related={related}><Icon aria-hidden="true" size={18} /><span>{label}</span></HeaderNavLink>)}
+            {communityNavigation.map(({ href, label, icon: Icon, related }) => <HeaderNavLink href={href} key={href} related={related}><Icon aria-hidden="true" size={18} /><span>{label}</span></HeaderNavLink>)}
             {streamLink}
-            {canOpenCodex ? <Link href="/codex"><NotebookPen aria-hidden="true" size={18} /><span>Codex</span></Link> : null}
+            {canOpenCodex ? <HeaderNavLink href="/codex"><NotebookPen aria-hidden="true" size={18} /><span>Codex</span></HeaderNavLink> : null}
           </nav>
           <p>Progress</p>
           <nav aria-label="Mobile progress navigation">
-            {progressNavigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href}><Icon aria-hidden="true" size={18} /><span>{label}</span></Link>)}
+            {progressNavigation.map(({ href, label, icon: Icon, related }) => <HeaderNavLink href={href} key={href} related={related}><Icon aria-hidden="true" size={18} /><span>{label}</span></HeaderNavLink>)}
           </nav>
           <p>Account</p>
           <nav aria-label="Mobile account navigation">
             {session?.user?.isActive ? (
               <>
-                {session.user.role === "ADMIN" ? <Link href="/admin"><Settings aria-hidden="true" size={18} /><span>Admin</span></Link> : null}
-                <Link href="/profile"><UserRound aria-hidden="true" size={18} /><span>Profile</span></Link>
+                {session.user.role === "ADMIN" ? <HeaderNavLink href="/admin"><Settings aria-hidden="true" size={18} /><span>Admin</span></HeaderNavLink> : null}
+                <HeaderNavLink href="/profile"><UserRound aria-hidden="true" size={18} /><span>Profile</span></HeaderNavLink>
               </>
             ) : <Link href="/sign-in"><LogIn aria-hidden="true" size={18} /><span>Sign in</span></Link>}
           </nav>

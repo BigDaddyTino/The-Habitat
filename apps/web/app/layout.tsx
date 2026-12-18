@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Mono, Manrope } from "next/font/google";
 import "./globals.css";
+import "./habitat-theme.css";
 import { HabitatHeader } from "@/components/habitat-header";
 import { ProgressionToasts } from "@/components/progression-toasts";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";

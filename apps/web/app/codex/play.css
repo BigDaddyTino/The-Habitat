@@ -95,3 +95,24 @@
 .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .field-grid.is-wide { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .field-grid.is-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* ---------- Visual elevation ---------- */
+/* Paint only. Kind, accent, price and reserved borders keep their own colours, so
+   cards brighten through light and shadow alone. Tokens: habitat-theme.css. */
+.play-hero h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .6), 0 0 48px rgba(226, 178, 92, .24); }
+.play-gamer { background: linear-gradient(90deg, rgba(198, 151, 76, .13), rgba(198, 151, 76, .035) 68%); box-shadow: var(--bevel), 0 14px 28px -22px rgba(0, 0, 0, .9); }
+.play-law { border-top-color: #6d5f3e; box-shadow: var(--bevel-lit), var(--shadow-card); }
+
+.play-jump a { border-color: #4b4f40; border-radius: 999px; background: linear-gradient(180deg, rgba(32, 37, 31, .9), rgba(12, 16, 13, .9)); box-shadow: var(--bevel); transition: border-color .2s ease, box-shadow .25s ease, color .2s ease; }
+.play-jump a:hover,
+.play-jump a:focus-visible { border-color: #d3b16b; background: radial-gradient(ellipse 90% 130% at 50% 125%, rgba(226, 152, 72, .3), transparent 74%), linear-gradient(180deg, #2c281b, #181812); box-shadow: var(--bevel-lit), 0 0 20px -6px var(--brass-glow); color: #fbecc6; }
+
+/* Compact cards are bare text inside another card, so they take no frame. */
+.ability-card:not(.is-compact),
+.field-card:not(.is-reserved) { background-image: var(--surface-light); box-shadow: var(--bevel), 0 14px 28px -20px rgba(0, 0, 0, .85); transition: box-shadow .3s ease; }
+.ability-card:not(.is-compact):hover,
+.field-card:not(.is-reserved):hover { box-shadow: var(--bevel-lit), 0 18px 34px -18px rgba(0, 0, 0, .95), 0 0 26px -12px var(--brass-glow); }
+/* The talent tree's tooltip and popout draw their own frame and strip the card's. */
+:is(.talent-tooltip, .talent-popout) .ability-card:not(.is-compact),
+:is(.talent-tooltip, .talent-popout) .ability-card:not(.is-compact):hover { box-shadow: none; }
+.ability-icon { border-color: rgba(214, 184, 120, .34); box-shadow: 0 0 0 2px rgba(8, 11, 9, .8), 0 6px 14px -6px rgba(0, 0, 0, .9); }

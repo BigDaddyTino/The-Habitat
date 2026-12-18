@@ -186,3 +186,32 @@
 .nm-keepers a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted rgba(214, 195, 151, .45); }
 .nm-keepers a:hover { color: var(--brass); border-bottom-color: var(--brass); }
 .nm-keepers.is-empty { font-style: italic; color: var(--muted); }
+
+/* ---------- Visual elevation ---------- */
+/* Paint only. Rank bars, tree colours and tier colours all keep their meaning.
+   Tokens come from habitat-theme.css. */
+.nm-hero-copy h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .6), 0 0 48px rgba(226, 178, 92, .24); }
+.nm-hero-art { border-color: #8a7145; box-shadow: 0 0 0 4px rgba(9, 12, 10, .9), 0 0 0 5px rgba(222, 190, 122, .24), 0 28px 60px -22px rgba(0, 0, 0, .9); }
+.nm-hero-stats li { border-color: rgba(214, 184, 120, .24); background: linear-gradient(180deg, rgba(34, 34, 26, .8), rgba(10, 14, 11, .86)); box-shadow: var(--bevel-lit); }
+.nm-hero-stats b,
+.nm-budget span b { font-variant-numeric: lining-nums tabular-nums; }
+
+/* The stair climbs toward the light: every landing is bevelled, the crown glows. */
+.nm-rank { background-image: var(--surface-light); box-shadow: var(--bevel), 0 16px 30px -20px rgba(0, 0, 0, .9); transition: box-shadow .3s ease; }
+.nm-rank:hover { box-shadow: var(--bevel-lit), 0 20px 36px -18px rgba(0, 0, 0, .95), 0 0 28px -12px var(--brass-glow); }
+.nm-rank.is-crown { background-image: radial-gradient(ellipse 110% 46% at 50% -6%, rgba(232, 178, 92, .2), transparent 74%), var(--surface-light); box-shadow: var(--bevel-lit), 0 20px 36px -20px rgba(0, 0, 0, .95), 0 0 40px -14px var(--brass-glow); }
+.nm-gate { background: linear-gradient(180deg, rgba(198, 151, 76, .1), rgba(198, 151, 76, .025)); }
+
+.nm-ledger-scroll { border-color: #4d4a3a; box-shadow: var(--shadow-well), 0 1px 0 rgba(242, 224, 178, .05); }
+.nm-ledger th { background: linear-gradient(180deg, rgba(222, 190, 122, .09), rgba(222, 190, 122, .02)); }
+.nm-ledger tr:not(.nm-proving) td { transition: background-color .2s ease; }
+.nm-ledger tbody tr:not(.nm-proving):hover td { background-color: rgba(222, 190, 122, .045); }
+
+.nm-tree { background-image: radial-gradient(ellipse 110% 130px at 50% 0, color-mix(in srgb, var(--tree, var(--brass)) 13%, transparent), transparent 76%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tree, var(--brass)) 40%, transparent), var(--shadow-card); transition: box-shadow .3s ease; }
+.nm-tree:hover { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tree, var(--brass)) 62%, transparent), var(--shadow-card-hover), 0 0 34px -18px var(--tree, var(--brass)); }
+.nm-sigil { border-color: color-mix(in srgb, var(--tree, var(--brass)) 46%, #20251f); box-shadow: 0 0 0 2px rgba(8, 11, 9, .8), 0 8px 18px -8px rgba(0, 0, 0, .95); }
+.nm-cost { box-shadow: var(--bevel); }
+
+.nm-board { border-top-color: #6d5f3e; box-shadow: var(--bevel-lit), var(--shadow-card); }
+.nm-power { box-shadow: var(--bevel); transition: box-shadow .3s ease; }
+.nm-power:hover { box-shadow: var(--bevel-lit), 0 16px 30px -20px rgba(0, 0, 0, .95), 0 0 24px -14px var(--brass-glow); }

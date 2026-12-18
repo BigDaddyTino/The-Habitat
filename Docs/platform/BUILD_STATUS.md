@@ -1,8 +1,16 @@
 # Build Status
 
-Last updated: 2026-11-02
+Last updated: 2026-12-18
 
 This is the implementation source of truth. Checked items are built and locally validated; unchecked items are intentionally pending, require real-world verification, or remain outside the approved scope. Seeded registry/content data is never a claim of live telemetry.
+
+## 2026-12-18 - Full visual elevation (Claude Opus Passes 1 & 2)
+
+- [x] Master visual layer in `apps/web/app/habitat-theme.css` (imported after `globals.css` in `layout.tsx`): surface elevation & machined brass tokens, fixed atmospheric room canvas with four-sky lighting (`ambient-rewards.css`), frosted glass header with active-section highlighting (`header-nav-link.tsx`) and semantic telemetry pill, diamond-rule footer, card depth & diagonal hover sheen, recessed inputs, brass focus halos, progress-bar shimmers, and full `prefers-reduced-motion` gating.
+- [x] Intentional world-card state framing: `SLEEPING` uses full-opacity moonlit slate with no pulsing, `ONLINE` carries warm hearth glow, `UPDATING`/`STARTING` carry forge-amber highlights, and `DOWN_UNEXPECTEDLY` is the sole crimson danger card.
+- [x] Wing-level visual elevation across Broadcast (`/streams`), Rewards/Quests/Leaderboards/Seasons (`leaderboards.css`, `seasons.css`), Chronicle & Halls, Members & Profile (`members.css`), Martino Story Codex & Play wings (`play.css`, `classes.css`, `nation.css`, `bosses.css`), World Connection Panel (`world-connection-panel.css`), and Admin Watch Tower & Pulse (`admin-suite.css`, `pulse.css`).
+- [x] Verified locally: `pnpm --filter @habitat/web typecheck` (0 errors), `lint` (0 errors), and `test` (642/642 passing).
+- [ ] Verify live production build at 1440x900 and 390x844 across all wings for overflow, contrast, animations, and reduced motion.
 
 ## 2026-11-02 - Project Zomboid native crash recovery
 

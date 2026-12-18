@@ -96,3 +96,33 @@
   .pulse-headline { min-width: 0; }
   .pulse-grid, .pulse-worlds { grid-template-columns: 1fr; }
 }
+
+/* ---------- Visual elevation ---------- */
+/* Paint only, and nothing here moves. Status still reads from the icon, the label
+   and the left edge; the light is added around them. Tokens: habitat-theme.css. */
+.pulse-hero { border-color: #776440; border-top-color: #c9a765; box-shadow: var(--bevel-lit), inset 0 0 0 5px rgba(9, 12, 10, .4), inset 0 0 0 6px rgba(222, 190, 122, .14), 0 34px 74px -24px rgba(0, 0, 0, .9); }
+
+.pulse-headline { --tone: var(--pulse-unknown); background-image: linear-gradient(180deg, color-mix(in srgb, var(--tone) 13%, transparent), rgba(6, 9, 7, .5)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tone) 62%, transparent), inset 0 0 34px -14px var(--tone), 0 16px 32px -20px rgba(0, 0, 0, .95); }
+.pulse-headline.tone-ok { --tone: var(--pulse-ok); }
+.pulse-headline.tone-warn { --tone: var(--pulse-warn); }
+.pulse-headline.tone-critical { --tone: var(--pulse-critical); }
+/* The tone rules above reset the background shorthand, so they need the light again. */
+.pulse-headline:is(.tone-ok, .tone-warn, .tone-critical) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--tone) 13%, transparent), rgba(6, 9, 7, .5)); }
+
+.pulse-grid,
+.pulse-worlds { box-shadow: 0 0 0 1px rgba(214, 184, 120, .12), var(--shadow-card); }
+.pulse-page .pulse-tile,
+.pulse-page .pulse-world { background-image: var(--surface-light); box-shadow: var(--bevel); transition: box-shadow .3s ease; }
+.pulse-page .pulse-tile:hover,
+.pulse-page .pulse-world:hover { box-shadow: var(--bevel-lit), inset 0 0 0 1px rgba(222, 190, 122, .44); }
+.pulse-page .pulse-tile.tone-warn:hover { box-shadow: var(--bevel-lit), inset 0 0 0 1px color-mix(in srgb, var(--pulse-warn) 62%, transparent); }
+.pulse-page .pulse-tile.tone-critical:hover { box-shadow: var(--bevel-lit), inset 0 0 0 1px color-mix(in srgb, var(--pulse-critical) 72%, transparent); }
+.pulse-age,
+.pulse-tile footer,
+.pulse-source-facts,
+.pulse-failure-meta time { font-variant-numeric: tabular-nums; }
+
+.pulse-chip { border-radius: 999px; padding: 4px 11px; background: linear-gradient(180deg, rgba(38, 44, 37, .8), rgba(12, 16, 13, .9)); box-shadow: var(--bevel); line-height: 1.4; white-space: nowrap; }
+.pulse-chip.tone-ok { background: color-mix(in srgb, var(--pulse-ok) 12%, #0c100d); }
+.pulse-chip.tone-warn { background: color-mix(in srgb, var(--pulse-warn) 13%, #0c100d); }
+.pulse-chip.tone-critical { background: color-mix(in srgb, var(--pulse-critical) 16%, #0c100d); }

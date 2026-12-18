@@ -272,3 +272,101 @@
 .atlas-author-map polyline,.atlas-author-map circle{vector-effect:none}
 .atlas-author-map polyline.route-trail,.atlas-author-map polyline.route-sea_route{stroke-dasharray:500 300}.atlas-author-map polyline.route-river_travel{stroke:#73aeca}.atlas-author-map polyline.route-air_route{stroke:#c8a8e3;stroke-dasharray:180 360}.atlas-author-map polyline.route-draft{stroke:#ffe29b;stroke-dasharray:300 180}.atlas-author-map circle.route-vertex{fill:#ffe29b;stroke:#5c3b20;stroke-width:130;cursor:move}.atlas-inline-actions button.active{border-color:#d3aa5f;background:#332916;color:#ffe3a5}
 .atlas-author-map circle.boundary-vertex{fill:#f8ce72;stroke:#55381d;stroke-width:125;cursor:move}.atlas-boundary-tools{margin:12px 0 18px;border-top:1px solid #343b34;padding-top:13px}.atlas-boundary-tools h3{color:#e8d4a0;font-family:var(--font-display);font-size:21px}.atlas-boundary-tools p{margin:7px 0;color:#929a91;font-size:10px}
+
+/* ---------- Visual elevation ---------- */
+/* Paint only, so the breakpoints above keep control of layout, including the
+   reliquary's mobile spacing. Tokens come from habitat-theme.css. */
+
+/* The site canvas shows through, with one brass aura under the banner. */
+.admin-suite-shell { background: radial-gradient(ellipse 84% 460px at 50% 0, rgba(214, 164, 84, .1), transparent 74%); }
+
+.admin-suite-banner {
+  border-bottom-color: rgba(0, 0, 0, .6);
+  background:
+    linear-gradient(90deg, transparent, rgba(214, 184, 120, .3) 14%, rgba(232, 203, 140, .56) 50%, rgba(214, 184, 120, .3) 86%, transparent) 0 100% / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(255, 236, 196, .045), transparent 60%),
+    linear-gradient(100deg, #262118, #171c18 62%, #1a1f19);
+  box-shadow: var(--bevel);
+}
+.admin-suite-brand > span { border-color: #a78a52; background: radial-gradient(circle at 50% 18%, #35301f, #10140f 72%); box-shadow: inset 0 0 0 2px #0e120f, inset 0 0 0 3px rgba(222, 190, 122, .24), 0 0 20px -6px var(--brass-glow); color: #e2c382; }
+
+.admin-suite-nav { border-bottom-color: rgba(214, 184, 120, .24); background: linear-gradient(180deg, rgba(24, 29, 24, .9), rgba(10, 14, 11, .94)); box-shadow: 0 18px 34px -20px rgba(0, 0, 0, .95); backdrop-filter: blur(20px) saturate(1.2); }
+.admin-suite-nav a { transition: background-color .2s ease, color .2s ease; }
+/* The underline sits on the tab's own 2px bottom border, inside its box, so the
+   sideways scroller on phones gains no extra height. */
+.admin-suite-nav a::after { right: 6px; bottom: -2px; left: 6px; height: 2px; background: linear-gradient(90deg, transparent, #e7c681 24% 76%, transparent); opacity: 0; transform: scaleX(.3); transition: transform .45s var(--ease-out-expo), opacity .2s ease; pointer-events: none; }
+.admin-suite-nav a:hover { background: rgba(222, 190, 122, .07); color: #f0e3c2; }
+.admin-suite-nav a:hover::after { opacity: .5; transform: scaleX(.65); }
+.admin-suite-nav a.active { border-bottom-color: transparent; background: radial-gradient(ellipse 92% 100% at 50% 116%, rgba(226, 152, 72, .32), transparent 74%), rgba(222, 190, 122, .05); color: #fbecc6; }
+.admin-suite-nav a.active::after { opacity: 1; transform: none; }
+.admin-suite-nav a:focus-visible { outline-offset: -2px; }
+
+.admin-overview-hero { border-color: #776440; border-top-color: #c9a765; box-shadow: var(--bevel-lit), inset 0 0 0 5px rgba(9, 12, 10, .4), inset 0 0 0 6px rgba(222, 190, 122, .14), 0 34px 74px -24px rgba(0, 0, 0, .9); }
+
+.admin-overview-metrics,
+.admin-stat-grid { box-shadow: 0 0 0 1px rgba(214, 184, 120, .14), var(--shadow-card); }
+.admin-overview-metrics a,
+.admin-overview-metrics a.attention,
+.admin-stat-grid a,
+.admin-stat-grid a.selected { background-image: var(--surface-light); }
+.admin-overview-metrics a,
+.admin-stat-grid a { box-shadow: var(--bevel); transition: background-color .2s ease, box-shadow .3s ease, transform .35s var(--ease-out-expo); }
+.admin-overview-metrics a:hover,
+.admin-overview-metrics a:focus-visible,
+.admin-stat-grid a:hover,
+.admin-stat-grid a:focus-visible { background-image: var(--surface-light); box-shadow: inset 0 0 0 1px rgba(222, 190, 122, .56), var(--bevel-lit), var(--shadow-card-hover), 0 0 32px -12px var(--brass-glow); }
+.admin-overview-metrics a.attention { box-shadow: inset 0 2px 0 #d6744a, inset 0 0 40px -18px rgba(214, 116, 74, .6); }
+.admin-overview-metrics a.attention:hover,
+.admin-overview-metrics a.attention:focus-visible { box-shadow: inset 0 2px 0 #d6744a, inset 0 0 0 1px rgba(220, 135, 98, .7), var(--shadow-card-hover), 0 0 34px -10px rgba(214, 116, 74, .6); }
+.admin-stat-grid a.selected { box-shadow: var(--bevel-lit), inset 0 -2px #e2c382; }
+.admin-stat-grid a.selected:hover,
+.admin-stat-grid a.selected:focus-visible { box-shadow: inset 0 -2px #e2c382, inset 0 0 0 1px rgba(222, 190, 122, .56), var(--shadow-card-hover); }
+.admin-overview-metrics strong,
+.admin-stat-grid strong { font-variant-numeric: lining-nums tabular-nums; }
+
+/* --station is the card's own signal: brass, moss for healthy, ember for attention. */
+.admin-command-card {
+  background: radial-gradient(ellipse 96% 62% at 88% -10%, color-mix(in srgb, var(--station) 13%, transparent), transparent 74%), linear-gradient(160deg, #1e251f, #111612 72%);
+  box-shadow: var(--bevel-lit), var(--shadow-card);
+  transition: transform .45s var(--ease-out-expo), border-color .25s ease, box-shadow .45s var(--ease-out-expo);
+}
+.admin-command-card:hover,
+.admin-command-card:focus-visible { border-color: var(--station); box-shadow: var(--bevel-lit), var(--shadow-card-hover), 0 0 42px -14px var(--station); transform: translateY(-4px); }
+.admin-command-icon { background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--station) 24%, #12170f), #0b0f0c 74%); box-shadow: var(--bevel-lit), 0 0 22px -8px var(--station); transition: box-shadow .3s ease; }
+.admin-command-card:hover .admin-command-icon,
+.admin-command-card:focus-visible .admin-command-icon { box-shadow: var(--bevel-lit), 0 0 26px -3px var(--station); }
+
+.admin-audit-panel,
+.admin-ledger-panel { border-color: #414a3f; border-top-color: #6d5f3e; background-image: var(--surface-light); box-shadow: var(--bevel-lit), var(--shadow-card); }
+.admin-audit-panel li,
+.admin-ledger-panel li { transition: background-color .2s ease, box-shadow .2s ease; }
+.admin-audit-panel li:hover,
+.admin-ledger-panel li:hover { background-color: rgba(222, 190, 122, .045); box-shadow: -12px 0 0 rgba(222, 190, 122, .045), 12px 0 0 rgba(222, 190, 122, .045); }
+.admin-audit-panel time,
+.admin-ledger-panel time { font-variant-numeric: tabular-nums; }
+
+/* Rows hold controls, so they light up but never move. The left edge is status. */
+.admin-member-row { box-shadow: var(--bevel), 0 14px 28px -20px rgba(0, 0, 0, .85); transition: border-color .25s ease, box-shadow .35s ease; }
+.admin-member-row:hover { border-top-color: rgba(222, 190, 122, .4); border-right-color: rgba(222, 190, 122, .4); border-bottom-color: rgba(222, 190, 122, .4); box-shadow: var(--bevel-lit), 0 20px 36px -20px rgba(0, 0, 0, .95); }
+.admin-member-search { border-color: #4c4f40; background: linear-gradient(180deg, #1a1f1a, #111511); box-shadow: var(--bevel), var(--shadow-card); }
+.admin-member-search input,
+.admin-member-controls select { background-color: var(--surface-well); box-shadow: var(--shadow-well); transition: border-color .2s ease, box-shadow .25s ease; }
+.admin-member-search input:focus,
+.admin-member-controls select:focus { border-color: #d3b16b; box-shadow: var(--shadow-well), 0 0 0 3px rgba(214, 178, 106, .2); }
+
+.admin-suite-shell .title-ledger { border-color: #4a4c3e; box-shadow: var(--shadow-card); }
+.admin-suite-shell .title-ledger-row { background-image: var(--surface-light); box-shadow: var(--bevel); }
+.admin-suite-shell .title-ledger-row summary { transition: background-color .2s ease, box-shadow .25s ease; }
+.admin-suite-shell .title-ledger-row summary:hover { box-shadow: inset 2px 0 0 rgba(226, 195, 130, .6); }
+.admin-suite-shell .title-ledger-row[open] summary { box-shadow: inset 2px 0 0 #e2c382; }
+.admin-suite-shell .title-ledger-row summary:focus-visible { outline-offset: -2px; }
+.title-ledger-icon { box-shadow: var(--bevel-lit), 0 6px 14px -8px rgba(0, 0, 0, .9); }
+.title-ledger-holders { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-suite-nav a::after { transform: none; transition: none; }
+  .admin-command-card:hover,
+  .admin-command-card:focus-visible,
+  .admin-overview-metrics a:hover,
+  .admin-stat-grid a:hover { transform: none; }
+}
